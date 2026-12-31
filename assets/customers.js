@@ -166,6 +166,7 @@ document.addEventListener('click', async (e) => {
     case 'purchase-return': purchaseReturnSheet(id); break;
     case 'expense-new': expenseSheet(); break;
     case 'backup-json': downloadBackupJson(); break;
+    case 'backup-do-restore': await doRestore(); break;
     case 'backup-csv': downloadBackupCsv(); break;
     case 'backup-server': await makeServerBackup(); break;
     case 'backup-load': await restoreServerBackup(id); break;
