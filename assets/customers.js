@@ -4,7 +4,9 @@
 
 function customerStats(c) {
   const os = DB.data.orders.filter((o) => o.customer_id === c.id && o.status !== 'canceled');
-  return { count: os.length, total: os.reduce((a, o) => a + Number(o.total), 0) };
+  const total = os.reduce((a, o) => a + Number(o.total), 0);
+  const due = os.reduce((a, o) => a + (Number(o.total) - Number(o.paid || 0)), 0);
+  return { count: os.length, total, due };
 }
 
 function viewCustomers() {
@@ -14,7 +16,7 @@ function viewCustomers() {
       const s = customerStats(c);
       return `<button class="row" data-act="customer-open" data-id="${c.id}">
         <div class="thumb">${esc(c.name.slice(0, 1))}</div>
-        <div class="main"><div class="t">${esc(c.name)}</div><div class="s">${esc(c.phone || 'بدون رقم')} • ${s.count} طلب</div></div>
+        <div class="main"><div class="t">${esc(c.name)} ${s.due > 0 ? `<span class="pill danger">مستحق ${nfmt(s.due)}</span>` : ''}</div><div class="s">${esc(c.phone || 'بدون رقم')} • ${s.count} طلب</div></div>
         <div class="end"><div class="amt num">${money0(s.total)}</div><div class="sub">إجمالي المشتريات</div></div>
       </button>`;
     }).join('')}</div>`
@@ -31,6 +33,7 @@ function customerSheet(id) {
     ${s ? `<div class="stats" style="margin-bottom:14px">
       <div class="stat"><div class="k">عدد الطلبات</div><div class="v num">${s.count}</div></div>
       <div class="stat"><div class="k">إجمالي المشتريات</div><div class="v num">${money0(s.total)}</div></div>
+      <div class="stat" style="grid-column:1/-1"><div class="k">المستحق عليه</div><div class="v num" style="color:${s.due > 0 ? 'var(--red)' : 'inherit'}">${money0(s.due)}</div></div>
     </div>` : ''}
     <form data-form="customer">
       <input type="hidden" name="id" value="${esc(c.id || '')}">
@@ -119,6 +122,7 @@ function viewReports() {
         <div class="line"><span>طلبات اتسلمت</span><b class="num">${live.filter((o) => o.status === 'delivered').length}</b></div>
         <div class="line"><span>طلبات مفتوحة</span><b class="num">${live.filter((o) => o.status !== 'delivered').length}</b></div>
         <div class="line"><span>إجمالي التحصيل</span><b class="num">${money(live.reduce((a, o) => a + Number(o.paid || 0), 0))}</b></div>
+        <div class="line"><span>مستحق على العملاء (آجل)</span><b class="num" style="color:var(--red)">${money(live.reduce((a, o) => a + (Number(o.total) - Number(o.paid || 0)), 0))}</b></div>
       </div>
     </div>
   `;
@@ -145,6 +149,7 @@ document.addEventListener('click', async (e) => {
     case 'pick-customer': customerPicker(); break;
     case 'pick-cust': S.customerId = id; closeSheet(); route(); break;
     case 'orders-filter': S.orderFilter = id; route(); break;
+    case 'pay-type': S.meta.payment = id; route(); break;
     case 'report-range': S.reportRange = id; route(); break;
     case 'order-open': go('#/order/' + id); break;
     case 'order-new': S.cart = []; S.customerId = null; go('#/order/new'); break;
