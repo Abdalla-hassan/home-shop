@@ -116,6 +116,7 @@ function routeInner() {
   else if (parts[0] === 'accounts') out = viewAccounts();
   else if (parts[0] === 'expenses') out = viewExpenses();
   else if (parts[0] === 'purchases') out = viewPurchases();
+  else if (parts[0] === 'backup') out = viewBackup();
   else if (parts[0] === 'purchase' && parts[1] === 'new') out = viewPurchaseNew();
   else if (parts[0] === 'purchase') out = viewPurchase(parts[1]);
   else out = viewHome();
