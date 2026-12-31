@@ -7,13 +7,15 @@ const BIZ = Object.assign({ name: 'COCO CRUSH', tagline: '', currency: 'ج.م', 
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const nfmt = (n) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(n) || 0);
+const nfmt = (n) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(Number(n) || 0);
 const money = (n) => nfmt(n) + ' ' + BIZ.currency;
 const money0 = (n) => nfmt(n);
 // الكميات بتتباع بالوزن كمان: ربع ونص وتلات أرباع
 const WEIGHT_UNIT = /كيلو|كجم|جم|جرام|لتر|كجم/i;
 const qtyStep = (unit) => (WEIGHT_UNIT.test(String(unit || '')) ? 0.25 : 1);
-const roundQty = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const qtyStepAttr = (unit) => (WEIGHT_UNIT.test(String(unit || '')) ? 0.125 : 1);
+const roundQty = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
+const roundMoney = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const DAYS = ['الأحد', 'الاتنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -370,7 +372,7 @@ function stockSheet(id) {
         <div style="font-weight:700;font-size:18px">${nfmt(p.stock_qty)} ${esc(p.unit || '')}</div>
       </div>
       <div class="grid-2">
-        <label class="field"><span>الكمية الداخلة</span><input name="qty" type="number" step="${qtyStep(p.unit)}" min="0" inputmode="decimal" required autofocus></label>
+        <label class="field"><span>الكمية الداخلة</span><input name="qty" type="number" step="${qtyStepAttr(p.unit)}" min="0" inputmode="decimal" required autofocus></label>
         <label class="field"><span>سعر الشراء للوحدة</span><input name="unit_cost" type="number" step="0.01" inputmode="decimal" value="${esc(p.cost_price)}"></label>
       </div>
       <label class="field"><span>ملاحظة (اختياري)</span><input name="note" placeholder="رقم فاتورة الشراء أو المورد"></label>
