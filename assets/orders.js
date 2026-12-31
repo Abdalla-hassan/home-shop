@@ -203,21 +203,24 @@ function cartHtml() {
   const t = cartTotals();
   return `
     ${S.cart.map((c) => `
-      <div class="row" style="padding-inline:0">
-        <div class="main">
+      <div style="padding:10px 0;border-bottom:1px solid var(--line)">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
           <div class="t">${esc(c.name)}</div>
-          <div class="s"><span id="sum-${c.product_id}">${money(c.unit_price)} × ${nfmt(c.qty)}${c.unit ? ' ' + esc(c.unit) : ''} = ${money(c.unit_price * c.qty)}</span></div>
+          <div class="amt num" id="amt-${c.product_id}">${money(c.unit_price * c.qty)}</div>
         </div>
-        <div class="end" style="display:flex;align-items:center;gap:6px">
+        <div class="s tiny muted" id="sum-${c.product_id}">${money(c.unit_price)} × ${nfmt(c.qty)}${c.unit ? ' ' + esc(c.unit) : ''}</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:8px">
+          <span class="tiny muted">السعر</span>
           <input class="sale-price" data-id="${c.product_id}" type="number" step="0.01" inputmode="decimal" value="${roundQty(c.unit_price)}"
-                 style="width:74px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
+                 style="width:76px;height:34px;text-align:center;border:1px solid var(--line);border-radius:8px">
+          <span class="tiny muted" style="margin-inline-start:6px">الكمية</span>
           <button class="icon-btn" style="width:32px;height:32px" data-act="cart-dec" data-id="${c.product_id}">−</button>
           <input class="qty-in" data-id="${c.product_id}" type="number" step="${qtyStep(c.unit)}" min="0.01" inputmode="decimal" value="${roundQty(c.qty)}"
-                 style="width:70px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
+                 style="width:68px;height:34px;text-align:center;border:1px solid var(--line);border-radius:8px">
           <button class="icon-btn" style="width:32px;height:32px" data-act="cart-inc" data-id="${c.product_id}">+</button>
         </div>
       </div>`).join('')}
-    <div class="totals" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px">
+    <div class="totals" style="margin-top:8px">
       <div class="line"><span>المجموع</span><b class="num" id="t-sub">${money(t.subtotal)}</b></div>
       ${Number(S.meta.discount) ? `<div class="line"><span>خصم</span><b class="num">− ${money(S.meta.discount)}</b></div>` : ''}
       ${Number(S.meta.delivery) ? `<div class="line"><span>توصيل</span><b class="num">${money(S.meta.delivery)}</b></div>` : ''}
@@ -229,7 +232,9 @@ function refreshCartLine(pid) {
   const c = S.cart.find((x) => x.product_id === pid);
   if (!c) return;
   const sum = document.querySelector('#sum-' + pid);
-  if (sum) sum.textContent = `${money(c.unit_price)} × ${nfmt(c.qty)}${c.unit ? ' ' + c.unit : ''} = ${money(c.unit_price * c.qty)}`;
+  if (sum) sum.textContent = `${money(c.unit_price)} × ${nfmt(c.qty)}${c.unit ? ' ' + c.unit : ''}`;
+  const amt = document.querySelector('#amt-' + pid);
+  if (amt) amt.textContent = money(c.unit_price * c.qty);
   const sub = document.querySelector('#t-sub');
   if (sub) sub.textContent = money(cartTotals().subtotal);
   const box = document.querySelector('#cart-box');
