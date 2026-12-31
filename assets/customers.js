@@ -165,6 +165,10 @@ document.addEventListener('click', async (e) => {
     case 'sale-return': saleReturnSheet(id); break;
     case 'purchase-return': purchaseReturnSheet(id); break;
     case 'expense-new': expenseSheet(); break;
+    case 'backup-json': downloadBackupJson(); break;
+    case 'backup-csv': downloadBackupCsv(); break;
+    case 'backup-server': await makeServerBackup(); break;
+    case 'backup-load': await restoreServerBackup(id); break;
     case 'pur-new': S_PUR.cart = []; S_PUR.supplierId = null; S_PUR.editId = null; S_PUR.meta = { discount: 0, payment: 'cash', notes: '' }; go('#/purchase/new'); break;
     case 'pick-supplier': supplierPicker(); break;
     case 'pick-sup': S_PUR.supplierId = id; closeSheet(); route(); break;
