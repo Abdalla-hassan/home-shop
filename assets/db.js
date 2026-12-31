@@ -253,6 +253,20 @@
       }
     },
 
+    async saveSupplier(sp) {
+      if (CLOUD) {
+        if (sp.id) await rest('/suppliers?id=eq.' + sp.id, { method: 'PATCH', body: sp });
+        else await rest('/suppliers', { method: 'POST', body: sp });
+        await pullAll();
+      } else {
+        const d = localLoad();
+        d.suppliers = d.suppliers || [];
+        if (!sp.id) { sp.id = uid(); d.suppliers.unshift(sp); }
+        else { const i = d.suppliers.findIndex((x) => x.id === sp.id); d.suppliers[i] = Object.assign({}, d.suppliers[i], sp); }
+        localSave();
+      }
+    },
+
     async createOrder(order, items) {
       const d = this.data;
       const seq = CLOUD
