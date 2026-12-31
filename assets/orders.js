@@ -147,7 +147,7 @@ function viewNewOrder() {
                    style="width:70px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
             <button class="btn btn-sm" style="margin-inline-start:auto" data-act="cart-add" data-id="${p.id}">${inCart ? 'تحديث' : ICON.plus + ' ضيف'}</button>
           </div>
-          ${Number(pPrice) < Number(p.cost_price) ? `<div class="tiny" style="color:var(--red);margin-top:4px">تحت التكلفة — التكلفة ${money(p.cost_price)}</div>` : ''}
+          <div class="tiny" id="pwarn-${p.id}" style="color:var(--red);margin-top:4px;${Number(pPrice) < Number(p.cost_price) ? '' : 'display:none'}">تحت التكلفة — التكلفة ${money(p.cost_price)} والسعر ${money(pPrice)}</div>
         </div>`;
       }).join('')}
     </div>
@@ -197,6 +197,14 @@ function viewNewOrder() {
             if (el.classList.contains('pick-qty')) d.qty = roundQty(el.value);
             else d.price = roundMoney(el.value);
             S.draft[el.dataset.id] = d;
+            const pr = DB.data.products.find((x) => x.id === el.dataset.id);
+            const w = document.querySelector('#pwarn-' + el.dataset.id);
+            if (pr && w) {
+              const price = d.price != null ? d.price : Number(pr.sale_price);
+              const under = Number(price) < Number(pr.cost_price);
+              w.style.display = under ? '' : 'none';
+              if (under) w.textContent = `تحت التكلفة — التكلفة ${money(pr.cost_price)} والسعر ${money(price)}`;
+            }
             return;
           }
           if (el.classList && el.classList.contains('qty-in')) {
