@@ -150,8 +150,8 @@ function toast(msg) {
 const items = (orderId) => DB.data.order_items.filter((i) => i.order_id === orderId);
 function orderProfit(o) {
   if (o.status === 'canceled') return 0;
-  const gross = items(o.id).reduce((a, i) => a + (Number(i.unit_price) - Number(i.cost_price)) * Number(i.qty), 0);
-  return gross - Number(o.discount || 0);
+  // الربح = (إجمالي الفاتورة قبل الخصم) − تكلفة البضاعة − الخصم
+  return Number(o.subtotal || 0) - orderCost(o) - Number(o.discount || 0);
 }
 function orderCost(o) {
   if (o.status === 'canceled') return 0;
