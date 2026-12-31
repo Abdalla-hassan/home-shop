@@ -145,6 +145,7 @@ function supplierStatement(id) {
       <button class="btn" style="flex:1" data-act="purchase-return" data-id="${s.id}">مرتجع مشتريات</button>
       <button class="btn" style="flex:1" data-act="purchase-discount" data-id="${s.id}">خصم على المشتريات</button>
     </div>
+    <button class="btn btn-block" style="margin-top:8px" data-act="supplier-edit" data-id="${s.id}">تعديل بيانات المورد</button>
 
     ${moves.length ? `<div class="section-head"><h2>المشتريات</h2></div><div class="list">${moves.map((m) => `
       <div class="row"><div class="main"><div class="t">${nfmt(m.qty)} × ${nfmt(m.unit_cost)}</div><div class="s">${fmtDate((m.created_at || '').slice(0, 10))}</div></div>
