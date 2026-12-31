@@ -59,6 +59,7 @@ function viewOrder(id) {
         ${Number(o.discount) ? `<div class="line"><span>خصم</span><b class="num">− ${money(o.discount)}</b></div>` : ''}
         ${Number(o.delivery_fee) ? `<div class="line"><span>توصيل</span><b class="num">${money(o.delivery_fee)}</b></div>` : ''}
         <div class="line grand"><span>المطلوب</span><b class="num">${money(o.total)}</b></div>
+        <div class="line"><span>طريقة الدفع</span><b>${o.payment_type === 'credit' ? 'آجل' : 'كاش'}</b></div>
         ${Number(o.paid) ? `<div class="line"><span>مدفوع</span><b class="num">${money(o.paid)}</b></div>` : ''}
         ${remaining > 0 && Number(o.paid) ? `<div class="line"><span>الباقي</span><b class="num" style="color:var(--red)">${money(remaining)}</b></div>` : ''}
         ${o.status !== 'canceled' ? `<div class="line"><span>ربح الطلب</span><b class="num" style="color:var(--green)">${money(profit)}</b></div>` : ''}
@@ -88,7 +89,9 @@ function cartTotals() {
 }
 
 function viewNewOrder() {
-  S.meta = S.meta || { delivery: 0, discount: 0, notes: '' };
+  S.meta = S.meta || { delivery: 0, discount: 0, notes: '', payment: 'cash' };
+  if (!S.meta.payment) S.meta.payment = 'cash';
+  if (!S.customerId) { const d = DB.data.customers.find((c) => c.is_default); if (d) S.customerId = d.id; }
   const cust = DB.data.customers.find((c) => c.id === S.customerId);
   const prods = DB.data.products.filter((p) => p.is_active !== false);
   const t = cartTotals();
@@ -135,7 +138,13 @@ function viewNewOrder() {
         <label class="field"><span>توصيل</span><input id="f-delivery" type="number" inputmode="decimal" value="${esc(S.meta.delivery)}"></label>
         <label class="field"><span>خصم</span><input id="f-discount" type="number" inputmode="decimal" value="${esc(S.meta.discount)}"></label>
       </div>
-      <label class="field" style="margin-bottom:0"><span>ملاحظات</span><input id="f-notes" value="${esc(S.meta.notes)}" placeholder="ميعاد التوصيل، تفاصيل…"></label>
+      <label class="field"><span>ملاحظات</span><input id="f-notes" value="${esc(S.meta.notes)}" placeholder="ميعاد التوصيل، تفاصيل…"></label>
+      <div class="field" style="margin-bottom:0"><span>طريقة الدفع</span>
+        <div class="segmented" style="padding-bottom:0">
+          <button type="button" class="chip ${S.meta.payment === 'cash' ? 'active' : ''}" data-act="pay-type" data-id="cash">كاش</button>
+          <button type="button" class="chip ${S.meta.payment === 'credit' ? 'active' : ''}" data-act="pay-type" data-id="credit">آجل</button>
+        </div>
+      </div>
     </div>
 
     <div class="sticky-cta no-print" style="position:sticky;margin-top:14px">
@@ -233,7 +242,7 @@ function viewInvoice(id) {
           </div>
           <div style="text-align:end">
             <div class="lbl">طريقة الدفع</div>
-            <div>${Number(o.paid) >= Number(o.total) ? 'مدفوع' : 'عند التسليم'}</div>
+            <div>${o.payment_type === 'credit' ? 'آجل — على الحساب' : 'كاش / مدفوع'}</div>
           </div>
         </div>
         <table class="inv-table">
@@ -279,13 +288,15 @@ async function saveOrder() {
       discount: Number(S.meta.discount) || 0,
       delivery_fee: Number(S.meta.delivery) || 0,
       total: t.total,
+      payment_type: S.meta.payment || 'cash',
+      paid: (S.meta.payment === 'credit') ? 0 : t.total,
       notes: S.meta.notes || ''
     }, S.cart.map((c) => ({
       product_id: c.product_id, name: c.name, unit: c.unit,
       qty: c.qty, unit_price: c.unit_price, cost_price: c.cost_price
     })));
     S.cart = [];
-    S.meta = { delivery: 0, discount: 0, notes: '' };
+    S.meta = { delivery: 0, discount: 0, notes: '', payment: 'cash' };
     S.customerId = null;
     S.addSearch = '';
     toast('الطلب اتحفظ ✓');
