@@ -100,7 +100,7 @@
       note: 'فاتورة شراء 2026/12', created_at: new Date(Date.now() - 12 * 864e5).toISOString()
     });
 
-    return { products, customers, orders, order_items, movements, suppliers: [], payments: [], returns: [], expenses: [], meta: { order_seq: seq } };
+    return { products, customers, orders, order_items, movements, suppliers: [], payments: [], returns: [], expenses: [], purchases: [], purchase_items: [], meta: { order_seq: seq } };
   }
 
   /* ---------------------------------------------------------------
@@ -168,8 +168,8 @@
     return txt ? JSON.parse(txt) : null;
   }
 
-  const TABLES = ['products', 'customers', 'orders', 'order_items', 'movements', 'suppliers', 'payments', 'returns', 'expenses'];
-  const cache = { products: [], customers: [], orders: [], order_items: [], movements: [], suppliers: [], payments: [], returns: [], expenses: [] };
+  const TABLES = ['products', 'customers', 'orders', 'order_items', 'movements', 'suppliers', 'payments', 'returns', 'expenses', 'purchases', 'purchase_items'];
+  const cache = { products: [], customers: [], orders: [], order_items: [], movements: [], suppliers: [], payments: [], returns: [], expenses: [], purchases: [], purchase_items: [] };
 
   async function pullAll() {
     const results = await Promise.all(TABLES.map((t) =>
@@ -333,6 +333,79 @@
         p.stock_qty = Number(p.stock_qty) + Number(qty);
         if (unitCost) p.cost_price = unitCost;
         d.movements.unshift({ id: uid(), product_id: p.id, kind: 'in', qty: Number(qty), unit_cost: unitCost || p.cost_price, note: note || '', created_at: new Date().toISOString() });
+        localSave();
+      }
+    },
+
+    async savePurchase(purchase, items) {
+      const d = this.data;
+      const seq = CLOUD ? ((d.purchases || []).reduce((m, x) => Math.max(m, x.purchase_no || 0), 0) + 1) : ((d.meta.purchase_seq = (d.meta.purchase_seq || 0) + 1));
+      const id = uid();
+      const rec = Object.assign({ id, purchase_no: seq, purchase_date: new Date().toISOString().slice(0, 10), created_at: new Date().toISOString() }, purchase);
+      if (CLOUD) {
+        await rest('/purchases', { method: 'POST', body: rec });
+        const rows = items.map((it) => Object.assign({ id: uid(), purchase_id: id }, it));
+        await rest('/purchase_items', { method: 'POST', body: rows });
+        for (const it of items) {
+          const prod = d.products.find((x) => x.id === it.product_id);
+          if (!prod) continue;
+          const oldQty = Number(prod.stock_qty), oldCost = Number(prod.cost_price);
+          const newQty = oldQty + Number(it.qty);
+          const newCost = newQty > 0 ? ((oldQty * oldCost) + (Number(it.qty) * Number(it.unit_cost))) / newQty : Number(it.unit_cost);
+          await rest('/products?id=eq.' + prod.id, { method: 'PATCH', body: { stock_qty: newQty, cost_price: Math.round(newCost * 100) / 100 } });
+          await rest('/movements', { method: 'POST', body: { id: uid(), product_id: prod.id, kind: 'in', qty: Number(it.qty), unit_cost: Number(it.unit_cost), note: 'فاتورة مشتريات رقم ' + seq + ' — ' + (rec.supplier_name || ''), created_at: new Date().toISOString() } });
+        }
+        const sup = (d.suppliers || []).find((x) => x.id === rec.supplier_id);
+        if (sup) {
+          const body = { total_purchases: Number(sup.total_purchases || 0) + Number(rec.total) };
+          if (rec.payment_type === 'cash') body.paid = Number(sup.paid || 0) + Number(rec.total);
+          await rest('/suppliers?id=eq.' + sup.id, { method: 'PATCH', body });
+        }
+        await pullAll();
+      } else {
+        d.purchases.unshift(rec);
+        items.forEach((it) => {
+          d.purchase_items.push(Object.assign({ id: uid(), purchase_id: id }, it));
+          const prod = d.products.find((x) => x.id === it.product_id);
+          if (!prod) return;
+          const oldQty = Number(prod.stock_qty), oldCost = Number(prod.cost_price);
+          const newQty = oldQty + Number(it.qty);
+          prod.cost_price = newQty > 0 ? Math.round(((oldQty * oldCost) + (Number(it.qty) * Number(it.unit_cost))) / newQty * 100) / 100 : Number(it.unit_cost);
+          prod.stock_qty = newQty;
+          d.movements.unshift({ id: uid(), product_id: prod.id, kind: 'in', qty: Number(it.qty), unit_cost: Number(it.unit_cost), note: 'فاتورة مشتريات رقم ' + seq + ' — ' + (rec.supplier_name || ''), created_at: new Date().toISOString() });
+        });
+        const sup = (d.suppliers || []).find((x) => x.id === rec.supplier_id);
+        if (sup) { sup.total_purchases = Number(sup.total_purchases || 0) + Number(rec.total); if (rec.payment_type === 'cash') sup.paid = Number(sup.paid || 0) + Number(rec.total); }
+        localSave();
+      }
+      return rec;
+    },
+
+    async addPurchaseInvoiceReturn(purchaseId, itemId, qty, reason) {
+      const d = this.data;
+      const it = (d.purchase_items || []).find((x) => x.id === itemId);
+      const pur = (d.purchases || []).find((x) => x.id === purchaseId);
+      if (!it || !pur) return;
+      qty = Math.min(Number(qty) || 0, Number(it.qty));
+      if (qty <= 0) return;
+      const amount = qty * Number(it.unit_cost);
+      const row = { id: uid(), kind: 'purchase', purchase_id: purchaseId, supplier_id: pur.supplier_id, supplier_name: pur.supplier_name, product_id: it.product_id, product_name: it.name, qty, unit_price: Number(it.unit_cost), amount, reason: reason || '', created_at: new Date().toISOString() };
+      const prod = d.products.find((x) => x.id === it.product_id);
+      if (CLOUD) {
+        await rest('/returns', { method: 'POST', body: row });
+        await rest('/purchase_items?id=eq.' + it.id, { method: 'PATCH', body: { qty: Number(it.qty) - qty } });
+        if (prod) await rest('/products?id=eq.' + prod.id, { method: 'PATCH', body: { stock_qty: Math.max(0, Number(prod.stock_qty) - qty) } });
+        const sup = (d.suppliers || []).find((x) => x.id === pur.supplier_id);
+        if (sup) await rest('/suppliers?id=eq.' + sup.id, { method: 'PATCH', body: { total_purchases: Math.max(0, Number(sup.total_purchases || 0) - amount) } });
+        await rest('/movements', { method: 'POST', body: { id: uid(), product_id: it.product_id, kind: 'out', qty, unit_cost: Number(it.unit_cost), note: 'مرتجع مشتريات — فاتورة ' + pur.purchase_no + (reason ? ' — ' + reason : ''), created_at: new Date().toISOString() } });
+        await pullAll();
+      } else {
+        d.returns.unshift(row);
+        it.qty = Number(it.qty) - qty;
+        if (prod) prod.stock_qty = Math.max(0, Number(prod.stock_qty) - qty);
+        const sup = (d.suppliers || []).find((x) => x.id === pur.supplier_id);
+        if (sup) sup.total_purchases = Math.max(0, Number(sup.total_purchases || 0) - amount);
+        d.movements.unshift({ id: uid(), product_id: it.product_id, kind: 'out', qty, unit_cost: Number(it.unit_cost), note: 'مرتجع مشتريات — فاتورة ' + pur.purchase_no + (reason ? ' — ' + reason : ''), created_at: new Date().toISOString() });
         localSave();
       }
     },
