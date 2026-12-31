@@ -122,7 +122,7 @@ function purCartHtml() {
           <div class="s">${nfmt(c.qty)} × ${money(c.unit_cost)} = ${money(c.qty * c.unit_cost)}</div>
         </div>
         <div class="end" style="display:flex;align-items:center;gap:6px">
-          <input class="pur-price" data-id="${c.product_id}" type="number" step="0.01" inputmode="decimal" value="${c.unit_cost}"
+          <input class="pur-price" data-id="${c.product_id}" type="number" step="0.01" inputmode="decimal" value="${Math.round(Number(c.unit_cost) * 100) / 100}"
                  style="width:74px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
           <button class="icon-btn" style="width:30px;height:30px" data-act="pur-dec" data-id="${c.product_id}">−</button>
           <b class="num">${c.qty}</b>
