@@ -278,11 +278,12 @@
         paid: 0, created_at: new Date().toISOString()
       }, order);
 
+      const reserved = rec.status === 'reserved';
       if (CLOUD) {
         await rest('/orders', { method: 'POST', body: rec });
         const rows = items.map((it) => Object.assign({ id: uid(), order_id: id }, it));
         await rest('/order_items', { method: 'POST', body: rows });
-        for (const it of items) {
+        for (const it of (reserved ? [] : items)) {
           const p = d.products.find((x) => x.id === it.product_id);
           if (p) await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: Math.max(0, Number(p.stock_qty) - it.qty) } });
           await rest('/movements', { method: 'POST', body: { id: uid(), product_id: it.product_id, kind: 'out', qty: it.qty, unit_cost: it.cost_price, note: 'طلب #' + seq, created_at: new Date().toISOString() } });
@@ -290,8 +291,8 @@
         await pullAll();
       } else {
         d.orders.unshift(rec);
-        items.forEach((it) => {
-          d.order_items.push(Object.assign({ id: uid(), order_id: id }, it));
+        items.forEach((it) => d.order_items.push(Object.assign({ id: uid(), order_id: id }, it)));
+        (reserved ? [] : items).forEach((it) => {
           const p = d.products.find((x) => x.id === it.product_id);
           if (p) p.stock_qty = Math.max(0, Number(p.stock_qty) - it.qty);
           d.movements.unshift({ id: uid(), product_id: it.product_id, kind: 'out', qty: it.qty, unit_cost: it.cost_price, note: 'طلب #' + seq, created_at: new Date().toISOString() });
@@ -519,7 +520,7 @@
         await rest('/payments', { method: 'POST', body: row });
         if (partyType === 'customer') {
           let left = amount;
-          const open = d.orders.filter((o) => o.customer_id === partyId && o.status !== 'canceled' && Number(o.total) > Number(o.paid || 0))
+          const open = d.orders.filter((o) => o.customer_id === partyId && isSale(o) && Number(o.total) > Number(o.paid || 0))
             .sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
           for (const o of open) {
             if (left <= 0) break;
@@ -538,7 +539,7 @@
         d.payments.unshift(row);
         if (partyType === 'customer') {
           let left = amount;
-          d.orders.filter((o) => o.customer_id === partyId && o.status !== 'canceled' && Number(o.total) > Number(o.paid || 0))
+          d.orders.filter((o) => o.customer_id === partyId && isSale(o) && Number(o.total) > Number(o.paid || 0))
             .sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''))
             .forEach((o) => {
               if (left <= 0) return;
@@ -560,7 +561,7 @@
       const old = d.orders.find((o) => o.id === orderId);
       if (!old) return;
       const oldItems = d.order_items.filter((i) => i.order_id === orderId);
-      const active = old.status !== 'canceled';
+      const active = old.status !== 'canceled' && old.status !== 'reserved';
       const stamp = new Date().toISOString();
       const rows = items.map((it) => Object.assign({ id: uid(), order_id: orderId }, it));
 
@@ -598,6 +599,48 @@
         localSave();
       }
       return old;
+    },
+
+    async convertReservation(orderId, paymentType) {
+      const d = this.data;
+      const o = d.orders.find((x) => x.id === orderId);
+      if (!o || o.status !== 'reserved') return null;
+      const items_ = d.order_items.filter((i) => i.order_id === orderId);
+      const stamp = new Date().toISOString();
+      const paid = paymentType === 'cash' ? Number(o.total) : 0;
+      if (CLOUD) {
+        for (const it of items_) {
+          const p = d.products.find((x) => x.id === it.product_id);
+          if (p) {
+            const left = Math.max(0, Number(p.stock_qty) - Number(it.qty));
+            await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: left } });
+            p.stock_qty = left;
+          }
+          await rest('/movements', { method: 'POST', body: { id: uid(), product_id: it.product_id, kind: 'out', qty: Number(it.qty), unit_cost: it.cost_price, note: 'تحويل حجز #' + o.order_no + ' لمبيعات', created_at: stamp } });
+        }
+        await rest('/orders?id=eq.' + orderId, { method: 'PATCH', body: { status: 'new', payment_type: paymentType, paid, updated_at: stamp } });
+        await pullAll();
+      } else {
+        items_.forEach((it) => { const p = d.products.find((x) => x.id === it.product_id); if (p) p.stock_qty = Math.max(0, Number(p.stock_qty) - Number(it.qty)); });
+        Object.assign(o, { status: 'new', payment_type: paymentType, paid, updated_at: stamp });
+        localSave();
+      }
+      return true;
+    },
+
+    async cancelReservation(orderId) {
+      const d = this.data;
+      const o = d.orders.find((x) => x.id === orderId);
+      if (!o || o.status !== 'reserved') return null;
+      const stamp = new Date().toISOString();
+      if (CLOUD) {
+        await rest('/orders?id=eq.' + orderId, { method: 'PATCH', body: { status: 'canceled', updated_at: stamp } });
+        await pullAll();
+      } else {
+        Object.assign(o, { status: 'canceled', updated_at: stamp });
+        localSave();
+      }
+      return true;
     },
 
     async updatePurchase(purchaseId, purchase, items) {
