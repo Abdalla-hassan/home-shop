@@ -74,6 +74,7 @@ function viewOrder(id) {
 
     <div style="display:flex;gap:8px;margin-top:16px">
       <button class="btn btn-primary" style="flex:1" data-act="invoice" data-id="${o.id}">${ICON.print} الفاتورة</button>
+      <button class="btn" data-act="sale-return" data-id="${o.id}">مرتجع</button>
       ${Number(o.paid) < Number(o.total) && o.status !== 'canceled' ? `<button class="btn" data-act="mark-paid" data-id="${o.id}">${ICON.wallet} تم التحصيل</button>` : ''}
     </div>
     <button class="btn btn-ghost btn-block" style="margin-top:8px;color:var(--red)" data-act="order-del" data-id="${o.id}">حذف الطلب</button>
@@ -305,4 +306,27 @@ async function saveOrder() {
     console.error(e);
     toast('مشكلة في الحفظ: ' + (e.message || '').slice(0, 40));
   }
+}
+
+
+function saleReturnSheet(orderId) {
+  const o = DB.data.orders.find((x) => x.id === orderId);
+  if (!o) return;
+  const its = items(orderId).filter((i) => Number(i.qty) > 0);
+  openSheet('مرتجع مبيعات — طلب ' + o.order_no, `
+    <form data-form="sale-return">
+      <input type="hidden" name="order_id" value="${o.id}">
+      <label class="field"><span>الصنف</span>
+        <select name="item_id">
+          ${its.map((i) => `<option value="${i.id}">${esc(i.name)} — متاح ${nfmt(i.qty)} × ${nfmt(i.unit_price)}</option>`).join('')}
+        </select>
+      </label>
+      <div class="grid-2">
+        <label class="field"><span>الكمية المرتجعة</span><input name="qty" type="number" step="0.25" inputmode="decimal" required></label>
+        <label class="field"><span>السبب</span><input name="reason" placeholder="تالف / العميل رجّع"></label>
+      </div>
+      <p class="tiny muted" style="margin-bottom:10px">المرتجع بيرجّع الكمية للمخزون، وبيقلل إجمالي الفاتورة والربح بنفس القيمة.</p>
+      <button class="btn btn-primary btn-block" type="submit">تسجيل المرتجع</button>
+    </form>
+  `);
 }
