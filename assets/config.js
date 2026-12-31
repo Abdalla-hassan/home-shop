@@ -12,7 +12,7 @@ window.APP_CONFIG = {
   supabaseAnonKey: 'sb_publishable_hiNkX-4b5Z8fq4CYA1yf5Q_1JCOVB30',
 
   business: {
-    name: 'دكان البيت',
+    name: 'COCO CRUSH',
     tagline: 'منتجات غذائية وشيكولاتة',
     phone: '',
     address: '',
