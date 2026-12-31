@@ -41,6 +41,7 @@ function viewAccounts() {
         <button class="chip ${tab === 'suppliers' ? 'active' : ''}" data-act="acc-tab" data-id="suppliers">موردين</button>
       </div>
       <button class="btn btn-sm" data-act="go" data-href="#/expenses">المصروفات</button>
+      <button class="btn btn-sm" data-act="go" data-href="#/backup">نسخة احتياطية</button>
     </div>
 
     ${tab === 'customers'
