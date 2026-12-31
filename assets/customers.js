@@ -86,8 +86,10 @@ function viewReports() {
         <div class="v num">${money0(st.sales)} <small>${esc(BIZ.currency)}</small></div>
         <div class="foot">${st.count} طلب • ${st.items_count} قطعة</div>
       </div>
-      <div class="stat"><div class="k">الربح</div><div class="v num" style="color:var(--green)">${money0(st.profit)}</div><div class="foot">هامش ${st.sales ? Math.round(st.profit / st.sales * 100) : 0}٪</div></div>
-      <div class="stat"><div class="k">تكلفة البضاعة</div><div class="v num">${money0(cost)}</div><div class="foot">اللي اتصرف على البيع</div></div>
+      <div class="stat"><div class="k">صافي الربح</div><div class="v num" style="color:${st.profit >= 0 ? 'var(--green)' : 'var(--red)'}">${money0(st.profit)}</div><div class="foot">هامش ${st.sales ? Math.round(st.profit / st.sales * 100) : 0}٪</div></div>
+      <div class="stat"><div class="k">تكلفة المبيعات</div><div class="v num">${money0(st.cogs)}</div><div class="foot">تكلفة البضاعة المبيعة</div></div>
+      <div class="stat"><div class="k">المصروفات</div><div class="v num" style="color:var(--amber)">${money0(st.expenses)}</div><div class="foot">في الفترة</div></div>
+      <div class="stat"><div class="k">الخصومات</div><div class="v num" style="color:var(--amber)">${money0(st.discounts)}</div><div class="foot">خصم على الفواتير</div></div>
       <div class="stat"><div class="k">متوسط الفاتورة</div><div class="v num">${money0(st.avg)}</div><div class="foot">${esc(BIZ.currency)} للطلب</div></div>
     </div>
 
@@ -119,6 +121,10 @@ function viewReports() {
     <div class="card">
       <h3 style="font-size:14px;margin-bottom:6px">ملخص</h3>
       <div class="totals">
+        <div class="line"><span>صافي المبيعات</span><b class="num">${money(st.sales)}</b></div>
+        <div class="line"><span>− تكلفة المبيعات</span><b class="num">${money(st.cogs)}</b></div>
+        <div class="line"><span>− المصروفات</span><b class="num">${money(st.expenses)}</b></div>
+        <div class="line grand"><span>صافي الربح</span><b class="num" style="color:${st.profit >= 0 ? 'var(--green)' : 'var(--red)'}">${money(st.profit)}</b></div>
         <div class="line"><span>طلبات اتسلمت</span><b class="num">${live.filter((o) => o.status === 'delivered').length}</b></div>
         <div class="line"><span>طلبات مفتوحة</span><b class="num">${live.filter((o) => o.status !== 'delivered').length}</b></div>
         <div class="line"><span>إجمالي التحصيل</span><b class="num">${money(live.reduce((a, o) => a + Number(o.paid || 0), 0))}</b></div>
@@ -158,6 +164,10 @@ document.addEventListener('click', async (e) => {
     case 'stmt-supplier': supplierStatement(id); break;
     case 'sale-return': saleReturnSheet(id); break;
     case 'purchase-return': purchaseReturnSheet(id); break;
+    case 'expense-new': expenseSheet(); break;
+    case 'expense-del': if (confirm('تحذف المصروف؟')) { await DB.deleteExpense(id); route(); toast('اتحذف'); } break;
+    case 'exp-range': S_ACC.expRange = id; route(); break;
+    case 'purchase-discount': purchaseDiscountSheet(id); break;
     case 'report-range': S.reportRange = id; route(); break;
     case 'order-open': go('#/order/' + id); break;
     case 'order-new': S.cart = []; S.customerId = null; go('#/order/new'); break;
@@ -223,6 +233,14 @@ document.addEventListener('submit', async (e) => {
     if (kind === 'stock') {
       await DB.addStock(f.get('product_id'), Number(f.get('qty')) || 0, Number(f.get('unit_cost')) || 0, f.get('note') || '');
       closeSheet(); route(); toast('اتضاف للمخزون ✓');
+    }
+    if (kind === 'expense') {
+      await DB.addExpense({ type: f.get('type'), note: f.get('note'), amount: Number(f.get('amount')) || 0, method: f.get('method'), spent_at: f.get('spent_at') });
+      closeSheet(); route(); toast('اتسجل المصروف ✓');
+    }
+    if (kind === 'purchase-discount') {
+      await DB.addPurchaseDiscount(f.get('supplier_id'), f.get('supplier_name'), Number(f.get('amount')) || 0, f.get('reason') || '');
+      closeSheet(); route(); toast('اتسجل الخصم ✓');
     }
     if (kind === 'sale-return') {
       await DB.addSalesReturn(f.get('order_id'), f.get('item_id'), Number(f.get('qty')) || 0, f.get('reason') || '');
