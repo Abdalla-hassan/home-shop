@@ -1,0 +1,224 @@
+/* ===================================================================
+   المشتريات: فاتورة مشتريات، قائمة الفواتير، تفاصيلها، ومرتجع منها
+   =================================================================== */
+const S_PUR = { cart: [], supplierId: null, meta: { discount: 0, payment: 'cash', notes: '' }, filter: 'all' };
+
+function purchaseTotals() {
+  const subtotal = S_PUR.cart.reduce((a, i) => a + i.qty * i.unit_cost, 0);
+  const total = Math.max(0, subtotal - (Number(S_PUR.meta.discount) || 0));
+  return { subtotal, total };
+}
+
+function viewPurchases() {
+  const all = (DB.data.purchases || []).slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  const f = S_PUR.filter;
+  const list = f === 'all' ? all : all.filter((p) => p.supplier_id === f);
+  const suppliers = DB.data.suppliers || [];
+  const sum = list.reduce((a, p) => a + Number(p.total), 0);
+
+  const html = `
+    <div class="segmented">
+      <button class="chip ${f === 'all' ? 'active' : ''}" data-act="pur-filter" data-id="all">كل الموردين</button>
+      ${suppliers.map((s) => `<button class="chip ${f === s.id ? 'active' : ''}" data-act="pur-filter" data-id="${s.id}">${esc(s.name)}</button>`).join('')}
+    </div>
+    <div class="tiny muted" style="margin:2px 2px 10px">${list.length} فاتورة مشتريات • إجمالي ${money(sum)}</div>
+    ${list.length ? `<div class="list">${list.map((p) => `
+      <button class="row" data-act="pur-open" data-id="${p.id}">
+        <div class="thumb">${esc((p.supplier_name || '؟').slice(0, 1))}</div>
+        <div class="main">
+          <div class="t">${esc(p.supplier_name || 'مورد')} <span class="tiny muted">رقم ${p.purchase_no}</span></div>
+          <div class="s">${fmtDate(p.purchase_date)} • ${p.payment_type === 'credit' ? 'آجل' : 'كاش'}</div>
+        </div>
+        <div class="end"><div class="amt num">${money0(p.total)}</div><div class="sub">${esc(BIZ.currency)}</div></div>
+      </button>`).join('')}</div>`
+      : `<div class="card"><div class="empty"><div class="ic">${ICON.box}</div><h3>مفيش فواتير مشتريات</h3><p>ابدأ بفاتورة جديدة من الزرار فوق.</p></div></div>`}
+  `;
+  return { title: 'المشتريات', html, action: { act: 'pur-new', icon: ICON.plus } };
+}
+
+function viewPurchaseNew() {
+  const sup = (DB.data.suppliers || []).find((x) => x.id === S_PUR.supplierId);
+  const prods = DB.data.products.filter((p) => p.is_active !== false);
+  const t = purchaseTotals();
+
+  const html = `
+    <div class="card">
+      <div class="tiny muted" style="margin-bottom:6px">المورد</div>
+      <button class="row" style="border:0;padding:0" data-act="pick-supplier">
+        <div class="thumb">${esc(sup ? sup.name.slice(0, 1) : '؟')}</div>
+        <div class="main">
+          <div class="t">${sup ? esc(sup.name) : 'اختر المورد'}</div>
+          <div class="s">${sup ? esc(sup.items || 'مورد') : 'اضغط للاختيار'}</div>
+        </div>
+        <div class="end"><span class="pill plain">تغيير</span></div>
+      </button>
+    </div>
+
+    <div class="section-head"><h2>أضف أصناف</h2><span class="tiny muted">${prods.length} صنف</span></div>
+    <div class="list" id="pur-picker">
+      ${prods.map((p) => {
+        const inCart = S_PUR.cart.find((c) => c.product_id === p.id);
+        return `<div class="row">
+          <div class="thumb">${esc(p.name.slice(0, 1))}</div>
+          <div class="main"><div class="t">${esc(p.name)}</div><div class="s">آخر سعر شراء ${nfmt(p.cost_price)} • متاح ${nfmt(p.stock_qty)}</div></div>
+          <div class="end">
+            ${inCart
+              ? `<div style="display:flex;align-items:center;gap:8px">
+                   <button class="icon-btn" style="width:32px;height:32px" data-act="pur-dec" data-id="${p.id}">−</button>
+                   <b class="num">${inCart.qty}</b>
+                   <button class="icon-btn" style="width:32px;height:32px" data-act="pur-inc" data-id="${p.id}">+</button>
+                 </div>`
+              : `<button class="btn btn-sm" data-act="pur-add" data-id="${p.id}">${ICON.plus} ضيف</button>`}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="section-head"><h2>الفاتورة</h2><span class="tiny muted">${S_PUR.cart.length} صنف</span></div>
+    <div class="card" id="pur-cart">${purCartHtml()}</div>
+
+    <div class="card" style="margin-top:14px">
+      <label class="field"><span>خصم على الفاتورة</span><input id="p-discount" type="number" inputmode="decimal" value="${esc(S_PUR.meta.discount)}"></label>
+      <label class="field"><span>ملاحظات</span><input id="p-notes" value="${esc(S_PUR.meta.notes)}" placeholder="رقم فاتورة المورد، تفاصيل…"></label>
+      <div class="field" style="margin-bottom:0"><span>طريقة الدفع</span>
+        <div class="segmented" style="padding-bottom:0">
+          <button type="button" class="chip ${S_PUR.meta.payment === 'cash' ? 'active' : ''}" data-act="pur-pay" data-id="cash">كاش</button>
+          <button type="button" class="chip ${S_PUR.meta.payment === 'credit' ? 'active' : ''}" data-act="pur-pay" data-id="credit">آجل</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sticky-cta no-print" style="position:sticky;margin-top:14px">
+      <div class="sum"><div class="k">إجمالي الفاتورة</div><div class="v num" id="p-total">${money(t.total)}</div></div>
+      <button class="btn btn-primary" data-act="pur-save" ${S_PUR.cart.length ? '' : 'disabled'}>حفظ الفاتورة</button>
+    </div>
+  `;
+  return {
+    title: 'فاتورة مشتريات', html, back: true,
+    after() {
+      const d = $('#p-discount'), n = $('#p-notes');
+      if (d) d.addEventListener('input', () => { S_PUR.meta.discount = Number(d.value) || 0; $('#p-total').textContent = money(purchaseTotals().total); const box = $('#pur-cart'); if (box) box.innerHTML = purCartHtml(); });
+      if (n) n.addEventListener('input', () => { S_PUR.meta.notes = n.value; });
+    }
+  };
+}
+
+function purCartHtml() {
+  if (!S_PUR.cart.length) return `<div class="empty" style="padding:20px"><p>لسه مضفتش أصناف.</p></div>`;
+  const t = purchaseTotals();
+  return `
+    ${S_PUR.cart.map((c) => `
+      <div class="row" style="padding-inline:0">
+        <div class="main">
+          <div class="t">${esc(c.name)}</div>
+          <div class="s">${nfmt(c.qty)} × ${money(c.unit_cost)} = ${money(c.qty * c.unit_cost)}</div>
+        </div>
+        <div class="end" style="display:flex;align-items:center;gap:6px">
+          <button class="icon-btn" style="width:30px;height:30px" data-act="pur-dec" data-id="${c.product_id}">−</button>
+          <b class="num">${c.qty}</b>
+          <button class="icon-btn" style="width:30px;height:30px" data-act="pur-inc" data-id="${c.product_id}">+</button>
+        </div>
+      </div>`).join('')}
+    <div class="totals" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px">
+      <div class="line"><span>المجموع</span><b class="num">${money(t.subtotal)}</b></div>
+      ${Number(S_PUR.meta.discount) ? `<div class="line"><span>خصم</span><b class="num">− ${money(S_PUR.meta.discount)}</b></div>` : ''}
+      <div class="line grand"><span>الإجمالي</span><b class="num">${money(t.total)}</b></div>
+    </div>`;
+}
+
+function supplierPicker() {
+  const list = DB.data.suppliers || [];
+  openSheet('اختر المورد', `
+    <div class="list">
+      ${list.map((s) => `<button class="row" data-act="pick-sup" data-id="${s.id}">
+        <div class="thumb">${esc(s.name.slice(0, 1))}</div>
+        <div class="main"><div class="t">${esc(s.name)}</div><div class="s">${esc(s.items || '')}</div></div>
+      </button>`).join('')}
+    </div>
+  `);
+}
+
+function viewPurchase(id) {
+  const p = (DB.data.purchases || []).find((x) => x.id === id);
+  if (!p) return { title: 'فاتورة مشتريات', html: `<div class="card"><div class="empty"><h3>الفاتورة مش موجودة</h3></div></div>`, back: true };
+  const its = (DB.data.purchase_items || []).filter((i) => i.purchase_id === id);
+  return {
+    title: 'فاتورة مشتريات', back: true,
+    html: `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+        <div><div class="tiny muted">فاتورة مشتريات</div><h2 style="font-size:20px">رقم ${p.purchase_no}</h2></div>
+        <span class="pill ${p.payment_type === 'credit' ? 'new' : 'delivered'}" style="margin-top:4px">${p.payment_type === 'credit' ? 'آجل' : 'كاش'}</span>
+      </div>
+      <div style="display:flex;gap:14px;margin-top:12px;font-size:13px" class="muted">
+        <span>${fmtDate(p.purchase_date)}</span><span>•</span><span>${esc(p.supplier_name || 'مورد')}</span>
+      </div>
+    </div>
+
+    <div class="section-head"><h2>الأصناف</h2></div>
+    <div class="list">
+      ${its.map((i) => `<div class="row">
+        <div class="main"><div class="t">${esc(i.name)}</div><div class="s">${nfmt(i.qty)} × ${money(i.unit_cost)}</div></div>
+        <div class="end"><div class="amt num">${money0(Number(i.qty) * Number(i.unit_cost))}</div></div>
+      </div>`).join('') || '<div class="row"><div class="main muted">مفيش أصناف</div></div>'}
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="totals">
+        <div class="line"><span>المجموع</span><b class="num">${money(p.subtotal)}</b></div>
+        ${Number(p.discount) ? `<div class="line"><span>خصم</span><b class="num">− ${money(p.discount)}</b></div>` : ''}
+        <div class="line grand"><span>إجمالي الفاتورة</span><b class="num">${money(p.total)}</b></div>
+        <div class="line"><span>طريقة الدفع</span><b>${p.payment_type === 'credit' ? 'آجل — على حساب المورد' : 'كاش — مدفوعة'}</b></div>
+      </div>
+      ${p.notes ? `<p class="tiny muted" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">${esc(p.notes)}</p>` : ''}
+    </div>
+
+    <button class="btn btn-block" style="margin-top:14px" data-act="pur-return" data-id="${p.id}">مرتجع من الفاتورة</button>
+  `};
+}
+
+function purchaseReturnSheet(purchaseId) {
+  const p = (DB.data.purchases || []).find((x) => x.id === purchaseId);
+  if (!p) return;
+  const its = (DB.data.purchase_items || []).filter((i) => i.purchase_id === purchaseId && Number(i.qty) > 0);
+  openSheet('مرتجع مشتريات — فاتورة ' + p.purchase_no, `
+    <form data-form="purchase-invoice-return">
+      <input type="hidden" name="purchase_id" value="${p.id}">
+      <label class="field"><span>الصنف</span>
+        <select name="item_id">
+          ${its.map((i) => `<option value="${i.id}">${esc(i.name)} — متاح ${nfmt(i.qty)} × ${nfmt(i.unit_cost)}</option>`).join('')}
+        </select>
+      </label>
+      <div class="grid-2">
+        <label class="field"><span>الكمية المرتجعة</span><input name="qty" type="number" step="0.25" inputmode="decimal" required></label>
+        <label class="field"><span>السبب</span><input name="reason" placeholder="بضاعة تالفة / غلط"></label>
+      </div>
+      <p class="tiny muted" style="margin-bottom:10px">بيرجّع الكمية من المخزون ويقلل المستحق للمورد بقيمة الشراء.</p>
+      <button class="btn btn-primary btn-block" type="submit">تسجيل المرتجع</button>
+    </form>
+  `);
+}
+
+async function savePurchase() {
+  if (!S_PUR.cart.length) return toast('ضيف صنف واحد على الأقل');
+  const t = purchaseTotals();
+  const sup = (DB.data.suppliers || []).find((x) => x.id === S_PUR.supplierId);
+  try {
+    const rec = await DB.savePurchase({
+      supplier_id: S_PUR.supplierId || null,
+      supplier_name: sup ? sup.name : 'مورد',
+      subtotal: t.subtotal,
+      discount: Number(S_PUR.meta.discount) || 0,
+      total: t.total,
+      payment_type: S_PUR.meta.payment || 'cash',
+      paid: (S_PUR.meta.payment === 'credit') ? 0 : t.total,
+      notes: S_PUR.meta.notes || ''
+    }, S_PUR.cart.map((c) => ({ product_id: c.product_id, name: c.name, qty: c.qty, unit_cost: c.unit_cost })));
+    S_PUR.cart = []; S_PUR.supplierId = null; S_PUR.meta = { discount: 0, payment: 'cash', notes: '' };
+    toast('الفاتورة اتحفظت ✓');
+    go('#/purchase/' + rec.id);
+  } catch (e) {
+    console.error(e);
+    toast('مشكلة في الحفظ: ' + (e.message || '').slice(0, 40));
+  }
+}
