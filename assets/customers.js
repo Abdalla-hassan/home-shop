@@ -179,11 +179,11 @@ document.addEventListener('click', async (e) => {
     case 'pur-pay': S_PUR.meta.payment = id; route(); break;
     case 'pur-add': {
       const pr = DB.data.products.find((x) => x.id === id);
-      if (pr) S_PUR.cart.push({ product_id: pr.id, name: pr.name, qty: 1, unit_cost: Number(pr.cost_price) || 0 });
+      if (pr) S_PUR.cart.push({ product_id: pr.id, name: pr.name, unit: pr.unit, qty: 1, unit_cost: Number(pr.cost_price) || 0 });
       route(); break;
     }
-    case 'pur-inc': { const c = S_PUR.cart.find((x) => x.product_id === id); if (c) c.qty += 1; route(); break; }
-    case 'pur-dec': { const i = S_PUR.cart.findIndex((x) => x.product_id === id); if (i >= 0) { S_PUR.cart[i].qty -= 1; if (S_PUR.cart[i].qty <= 0) S_PUR.cart.splice(i, 1); } route(); break; }
+    case 'pur-inc': { const c = S_PUR.cart.find((x) => x.product_id === id); if (c) c.qty = roundQty(c.qty + qtyStep(c.unit)); route(); break; }
+    case 'pur-dec': { const i = S_PUR.cart.findIndex((x) => x.product_id === id); if (i >= 0) { S_PUR.cart[i].qty = roundQty(S_PUR.cart[i].qty - qtyStep(S_PUR.cart[i].unit)); if (S_PUR.cart[i].qty <= 0) S_PUR.cart.splice(i, 1); } route(); break; }
     case 'pur-save': savePurchase(); break;
     case 'pur-return': purchaseInvoiceReturnSheet(id); break;
     case 'pur-edit': {
@@ -192,7 +192,10 @@ document.addEventListener('click', async (e) => {
       const its = (DB.data.purchase_items || []).filter((i) => i.purchase_id === id);
       S_PUR.editId = id;
       S_PUR.supplierId = p.supplier_id;
-      S_PUR.cart = its.map((i) => ({ product_id: i.product_id, name: i.name, qty: Number(i.qty), unit_cost: Number(i.unit_cost) }));
+      S_PUR.cart = its.map((i) => {
+        const pr = DB.data.products.find((x) => x.id === i.product_id);
+        return { product_id: i.product_id, name: i.name, unit: pr ? pr.unit : '', qty: Number(i.qty), unit_cost: Number(i.unit_cost) };
+      });
       S_PUR.meta = { discount: Number(p.discount || 0), payment: p.payment_type === 'credit' ? 'credit' : 'cash', notes: p.notes || '' };
       go('#/purchase/new');
       break;
@@ -223,12 +226,12 @@ document.addEventListener('click', async (e) => {
     }
     case 'cart-inc': {
       const c = S.cart.find((x) => x.product_id === id);
-      if (c) c.qty += 1;
+      if (c) c.qty = roundQty(c.qty + qtyStep(c.unit));
       route(); break;
     }
     case 'cart-dec': {
       const i = S.cart.findIndex((x) => x.product_id === id);
-      if (i >= 0) { S.cart[i].qty -= 1; if (S.cart[i].qty <= 0) S.cart.splice(i, 1); }
+      if (i >= 0) { S.cart[i].qty = roundQty(S.cart[i].qty - qtyStep(S.cart[i].unit)); if (S.cart[i].qty <= 0) S.cart.splice(i, 1); }
       route(); break;
     }
     case 'save-order': saveOrder(); break;
