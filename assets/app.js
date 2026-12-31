@@ -1,0 +1,327 @@
+/* ===================================================================
+   دكان البيت — قلب التطبيق: أدوات مساعدة، الراوتر، الرئيسية، الأصناف
+   =================================================================== */
+const CFG = window.APP_CONFIG || { business: {} };
+const BIZ = Object.assign({ name: 'دكان البيت', tagline: '', currency: 'ج.م', owner: 'عبدالله', phone: '', address: '' }, CFG.business || {});
+
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nfmt = (n) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(Number(n) || 0));
+const money = (n) => nfmt(n) + ' ' + BIZ.currency;
+const money0 = (n) => nfmt(n);
+const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const DAYS = ['الأحد', 'الاتنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + (iso.length === 10 ? 'T00:00:00' : ''));
+  return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+}
+function shortDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + (iso.length === 10 ? 'T00:00:00' : ''));
+  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+}
+const STATUS = {
+  new: { label: 'جديد', cls: 'new' },
+  confirmed: { label: 'مؤكد', cls: 'confirmed' },
+  delivered: { label: 'تم التسليم', cls: 'delivered' },
+  canceled: { label: 'ملغي', cls: 'canceled' }
+};
+
+const ICON = {
+  home: '<svg viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',
+  box: '<svg viewBox="0 0 24 24"><path d="M3.5 8.2L12 4l8.5 4.2v7.6L12 20l-8.5-4.2z"/><path d="M3.5 8.2L12 12l8.5-3.8M12 12v8"/></svg>',
+  cart: '<svg viewBox="0 0 24 24"><path d="M4 5h2l2.2 9.2a1.6 1.6 0 0 0 1.6 1.2h7.3a1.6 1.6 0 0 0 1.6-1.2L20 8H7"/><circle cx="10" cy="19.5" r="1.2"/><circle cx="17" cy="19.5" r="1.2"/></svg>',
+  users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3.2 2.5-5.2 5.5-5.2s5.5 2 5.5 5.2"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.6c2 .6 3.2 2.4 3.2 5.4"/></svg>',
+  chart: '<svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15v-4M12 15V7M16 15v-6"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  print: '<svg viewBox="0 0 24 24"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="1.5"/><path d="M7 16h10v4H7z"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="12" rx="2.5"/><path d="M3.5 10.5h17M16 15h1.5"/></svg>',
+  back: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+  empty: '<svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4"/></svg>'
+};
+
+/* ---------------- الحالة ---------------- */
+const S = {
+  cart: [],          // {product_id, name, unit, qty, unit_price, cost_price}
+  customerId: null,
+  orderFilter: 'all',
+  prodSearch: '',
+  reportRange: 'month'
+};
+
+/* ---------------- الراوتر ---------------- */
+const NAV = [
+  { key: 'home', label: 'الرئيسية', icon: ICON.home, href: '#/' },
+  { key: 'products', label: 'الأصناف', icon: ICON.box, href: '#/products' },
+  { key: 'orders', label: 'الطلبات', icon: ICON.cart, href: '#/orders' },
+  { key: 'customers', label: 'العملاء', icon: ICON.users, href: '#/customers' },
+  { key: 'reports', label: 'التقرير', icon: ICON.chart, href: '#/reports' }
+];
+
+function buildNav() {
+  const active = currentNavKey();
+  $('#tabbar').innerHTML = NAV.map((n) =>
+    `<button class="tab ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`
+  ).join('');
+  $('#sidebar').innerHTML =
+    `<div class="brand-mark" style="padding:6px 12px 14px;font-size:12px">${esc(BIZ.name)}</div>` +
+    NAV.map((n) => `<button class="side-link ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`).join('') +
+    `<div style="margin-top:auto;padding:12px">
+       <div class="tiny muted" style="margin-bottom:8px">${DB.mode === 'cloud' ? 'متصل بـ Supabase' : 'نسخة تجريبية — البيانات على الجهاز'}</div>
+       <button class="btn btn-sm btn-ghost btn-block" data-act="signout">${DB.mode === 'cloud' ? 'خروج' : 'تصفير البيانات التجريبية'}</button>
+     </div>`;
+}
+
+function currentNavKey() {
+  const p = location.hash.replace(/^#/, '') || '/';
+  if (p.startsWith('/order')) return 'orders';
+  if (p.startsWith('/products')) return 'products';
+  if (p.startsWith('/customers')) return 'customers';
+  if (p.startsWith('/reports')) return 'reports';
+  if (p.startsWith('/invoice')) return 'orders';
+  return 'home';
+}
+
+function route() {
+  const path = location.hash.replace(/^#/, '') || '/';
+  const parts = path.split('/').filter(Boolean);
+  let out;
+  if (!parts.length) out = viewHome();
+  else if (parts[0] === 'products') out = viewProducts();
+  else if (parts[0] === 'orders') out = viewOrders();
+  else if (parts[0] === 'order' && parts[1] === 'new') out = viewNewOrder();
+  else if (parts[0] === 'order') out = viewOrder(parts[1]);
+  else if (parts[0] === 'invoice') out = viewInvoice(parts[1]);
+  else if (parts[0] === 'customers') out = viewCustomers();
+  else if (parts[0] === 'reports') out = viewReports();
+  else out = viewHome();
+
+  $('#page-title').textContent = out.title || '';
+  const back = $('#back-btn');
+  back.hidden = !out.back;
+  back.innerHTML = ICON.back;
+  const top = $('#top-action');
+  if (out.action) {
+    top.hidden = false;
+    top.className = 'icon-btn brand';
+    top.innerHTML = out.action.icon || ICON.plus;
+    top.dataset.act = out.action.act;
+    top.dataset.id = out.action.id || '';
+  } else { top.hidden = true; top.dataset.act = ''; }
+  $('#view').innerHTML = out.html;
+  buildNav();
+  window.scrollTo(0, 0);
+  if (out.after) out.after();
+}
+
+const go = (href) => { if (location.hash === href) route(); else location.hash = href; };
+
+/* ---------------- الشيت والتوست ---------------- */
+function openSheet(title, html) {
+  $('#sheet-title').textContent = title;
+  $('#sheet-body').innerHTML = html;
+  $('#sheet').hidden = false;
+  $('#sheet-backdrop').hidden = false;
+}
+function closeSheet() {
+  $('#sheet').hidden = true;
+  $('#sheet-backdrop').hidden = true;
+  $('#sheet-body').innerHTML = '';
+}
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+/* ---------------- حسابات ---------------- */
+const items = (orderId) => DB.data.order_items.filter((i) => i.order_id === orderId);
+function orderProfit(o) {
+  if (o.status === 'canceled') return 0;
+  return items(o.id).reduce((a, i) => a + (Number(i.unit_price) - Number(i.cost_price)) * Number(i.qty), 0);
+}
+function inRange(iso, range) {
+  const d = new Date(iso + 'T00:00:00');
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (range === 'today') return d >= start;
+  if (range === 'week') { const s = new Date(start); s.setDate(s.getDate() - 6); return d >= s; }
+  if (range === 'month') return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  return true;
+}
+function statsFor(range) {
+  const live = DB.data.orders.filter((o) => o.status !== 'canceled' && inRange(o.order_date, range));
+  const sales = live.reduce((a, o) => a + Number(o.total), 0);
+  const profit = live.reduce((a, o) => a + orderProfit(o), 0);
+  const count = live.length;
+  const items_count = live.reduce((a, o) => a + items(o.id).reduce((b, i) => b + Number(i.qty), 0), 0);
+  return { sales, profit, count, items_count, avg: count ? sales / count : 0 };
+}
+const lowStock = () => DB.data.products.filter((p) => Number(p.stock_qty) <= Number(p.low_stock_at || 0));
+
+/* ---------------- الرئيسية ---------------- */
+function viewHome() {
+  const t = statsFor('today');
+  const m = statsFor('month');
+  const open = DB.data.orders.filter((o) => o.status === 'new' || o.status === 'confirmed');
+  const low = lowStock();
+  const recent = DB.data.orders.slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 5);
+  const now = new Date();
+
+  const html = `
+    <div style="margin:2px 2px 14px">
+      <div class="tiny muted">${DAYS[now.getDay()]} ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}</div>
+      <h2 style="font-size:20px;margin-top:2px">أهلاً يا ${esc(BIZ.owner)}</h2>
+    </div>
+
+    <div class="stats">
+      <div class="stat hero">
+        <div class="k">مبيعات النهاردة</div>
+        <div class="v num">${money0(t.sales)} <small>${esc(BIZ.currency)}</small></div>
+        <div class="foot">${t.count} ${t.count === 1 ? 'طلب' : 'طلبات'} • ربح ${money0(t.profit)} ${esc(BIZ.currency)}</div>
+      </div>
+      <div class="stat">
+        <div class="k">مبيعات الشهر</div>
+        <div class="v num">${money0(m.sales)}</div>
+        <div class="foot">ربح ${money0(m.profit)} ${esc(BIZ.currency)}</div>
+      </div>
+      <div class="stat">
+        <div class="k">طلبات مفتوحة</div>
+        <div class="v num">${open.length}</div>
+        <div class="foot">${open.filter((o) => o.status === 'new').length} جديد • ${open.filter((o) => o.status === 'confirmed').length} مؤكد</div>
+      </div>
+      <div class="stat" style="grid-column:1/-1">
+        <div class="k">أصناف محتاجة طلب</div>
+        <div class="v num">${low.length}</div>
+        <div class="foot">${low.length ? low.slice(0, 3).map((p) => esc(p.name)).join(' • ') : 'كل الأصناف موجودة'}</div>
+      </div>
+    </div>
+
+    <div class="quick">
+      <button data-act="go" data-href="#/order/new">${ICON.plus}<span>طلب جديد</span></button>
+      <button data-act="product-new">${ICON.box}<span>صنف جديد</span></button>
+      <button data-act="go" data-href="#/reports">${ICON.chart}<span>التقرير</span></button>
+    </div>
+
+    <div class="section-head"><h2>أصناف محتاجة طلب</h2><button class="link" data-act="go" data-href="#/products">كل الأصناف</button></div>
+    ${low.length ? `<div class="list">${low.slice(0, 4).map((p) => `
+      <button class="row" data-act="product-edit" data-id="${p.id}">
+        <div class="thumb">${esc(p.name.slice(0, 1))}</div>
+        <div class="main"><div class="t">${esc(p.name)}</div><div class="s">${esc(p.unit || '')} • الحد الأدنى ${nfmt(p.low_stock_at)}</div></div>
+        <div class="end">${Number(p.stock_qty) === 0 ? '<span class="pill danger">خلص</span>' : `<span class="pill warn">${nfmt(p.stock_qty)} متبقي</span>`}</div>
+      </button>`).join('')}</div>`
+      : `<div class="card"><div class="empty"><div class="ic">${ICON.check}</div><h3>تمام، مفيش حاجة ناقصة</h3><p>كل الأصناف فوق الحد الأدنى.</p></div></div>`}
+
+    <div class="section-head"><h2>آخر الطلبات</h2><button class="link" data-act="go" data-href="#/orders">كل الطلبات</button></div>
+    ${recent.length ? `<div class="list">${recent.map(orderRow).join('')}</div>`
+      : `<div class="card"><div class="empty"><div class="ic">${ICON.cart}</div><h3>لسه مفيش طلبات</h3><p>ابدأ بأول طلب من زرار «طلب جديد».</p></div></div>`}
+  `;
+  return { title: 'الرئيسية', html };
+}
+
+function orderRow(o) {
+  const st = STATUS[o.status] || STATUS.new;
+  const n = items(o.id).length;
+  return `<button class="row" data-act="order-open" data-id="${o.id}">
+    <div class="thumb">${esc((o.customer_name || '؟').slice(0, 1))}</div>
+    <div class="main">
+      <div class="t">${esc(o.customer_name || 'عميل')} <span class="tiny muted">رقم ${o.order_no}</span></div>
+      <div class="s">${fmtDate(o.order_date)} • ${n} ${n === 1 ? 'صنف' : 'أصناف'}</div>
+    </div>
+    <div class="end">
+      <div class="amt num">${money0(o.total)}</div>
+      <span class="pill ${st.cls}">${st.label}</span>
+    </div>
+  </button>`;
+}
+
+/* ---------------- الأصناف ---------------- */
+function viewProducts() {
+  const q = S.prodSearch.trim();
+  const list = DB.data.products.filter((p) => !q || (p.name + ' ' + (p.category || '')).toLowerCase().includes(q.toLowerCase()));
+  const html = `
+    <div class="search">${ICON.search}<input id="prod-search" placeholder="دوّر على صنف…" value="${esc(q)}"></div>
+    ${list.length ? `<div class="list">${list.map((p) => {
+      const low = Number(p.stock_qty) <= Number(p.low_stock_at || 0);
+      const soon = p.expiry_date && (new Date(p.expiry_date) - new Date()) / 864e5 < 60;
+      return `<button class="row" data-act="product-edit" data-id="${p.id}">
+        <div class="thumb">${esc(p.name.slice(0, 1))}</div>
+        <div class="main">
+          <div class="t">${esc(p.name)}</div>
+          <div class="s">${esc(p.category || '')}${p.unit ? ' • ' + esc(p.unit) : ''} • بيع ${nfmt(p.sale_price)}</div>
+        </div>
+        <div class="end">
+          ${Number(p.stock_qty) === 0 ? '<span class="pill danger">خلص</span>'
+            : low ? `<span class="pill warn">${nfmt(p.stock_qty)} متبقي</span>`
+            : `<span class="pill plain">${nfmt(p.stock_qty)} متاح</span>`}
+          ${soon ? '<div class="sub">الصلاحية قربت</div>' : ''}
+        </div>
+      </button>`;
+    }).join('')}</div>`
+      : `<div class="card"><div class="empty"><div class="ic">${ICON.box}</div><h3>مفيش نتايج</h3><p>جرّب كلمة تانية أو ضيف صنف جديد.</p></div></div>`}
+  `;
+  return {
+    title: 'الأصناف', html,
+    action: { act: 'product-new', icon: ICON.plus },
+    after() {
+      const inp = $('#prod-search');
+      if (inp) inp.addEventListener('input', (e) => {
+        S.prodSearch = e.target.value;
+        const caret = e.target.selectionStart;
+        route();
+        const again = $('#prod-search');
+        if (again) { again.focus(); again.setSelectionRange(caret, caret); }
+      });
+    }
+  };
+}
+
+function productSheet(id) {
+  const p = id ? DB.data.products.find((x) => x.id === id) : {};
+  const v = (k, d) => (p[k] != null ? p[k] : (d == null ? '' : d));
+  openSheet(id ? 'تعديل صنف' : 'صنف جديد', `
+    <form data-form="product">
+      <input type="hidden" name="id" value="${esc(p.id || '')}">
+      <label class="field"><span>اسم الصنف</span><input name="name" value="${esc(v('name'))}" required placeholder="مثال: شيكولاتة بلجيكي ٧٠٪"></label>
+      <div class="grid-2">
+        <label class="field"><span>القسم</span><input name="category" value="${esc(v('category'))}" placeholder="شيكولاتة"></label>
+        <label class="field"><span>الوحدة</span><input name="unit" value="${esc(v('unit'))}" placeholder="قطعة ١٠٠ جم"></label>
+        <label class="field"><span>سعر الشراء</span><input name="cost_price" type="number" step="0.01" inputmode="decimal" value="${esc(v('cost_price'))}" required></label>
+        <label class="field"><span>سعر البيع</span><input name="sale_price" type="number" step="0.01" inputmode="decimal" value="${esc(v('sale_price'))}" required></label>
+        <label class="field"><span>المخزون الحالي</span><input name="stock_qty" type="number" step="1" inputmode="numeric" value="${esc(v('stock_qty', 0))}"></label>
+        <label class="field"><span>الحد الأدنى</span><input name="low_stock_at" type="number" step="1" inputmode="numeric" value="${esc(v('low_stock_at', 3))}"></label>
+      </div>
+      <label class="field"><span>تاريخ الصلاحية</span><input name="expiry_date" type="date" value="${esc(v('expiry_date'))}"></label>
+      <button class="btn btn-primary btn-block" type="submit">${id ? 'حفظ التعديلات' : 'إضافة الصنف'}</button>
+      ${id ? `<button class="btn btn-danger btn-block" type="button" style="margin-top:8px" data-act="product-del" data-id="${p.id}">حذف الصنف</button>` : ''}
+    </form>
+  `);
+}
+
+function stockSheet(id) {
+  const p = DB.data.products.find((x) => x.id === id);
+  if (!p) return;
+  openSheet('إضافة مخزون — ' + p.name, `
+    <form data-form="stock">
+      <input type="hidden" name="product_id" value="${p.id}">
+      <div class="card" style="margin-bottom:12px;padding:12px;background:var(--surface-2);border:0">
+        <div class="tiny muted">المخزون الحالي</div>
+        <div style="font-weight:700;font-size:18px">${nfmt(p.stock_qty)} ${esc(p.unit || '')}</div>
+      </div>
+      <div class="grid-2">
+        <label class="field"><span>الكمية الداخلة</span><input name="qty" type="number" step="1" inputmode="numeric" required autofocus></label>
+        <label class="field"><span>سعر الشراء للوحدة</span><input name="unit_cost" type="number" step="0.01" inputmode="decimal" value="${esc(p.cost_price)}"></label>
+      </div>
+      <label class="field"><span>ملاحظة (اختياري)</span><input name="note" placeholder="رقم فاتورة الشراء أو المورد"></label>
+      <button class="btn btn-primary btn-block" type="submit">إضافة للمخزون</button>
+    </form>
+  `);
+}
