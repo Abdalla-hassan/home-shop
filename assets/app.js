@@ -1,8 +1,8 @@
 /* ===================================================================
-   دكان البيت — قلب التطبيق: أدوات مساعدة، الراوتر، الرئيسية، الأصناف
+   COCO CRUSH — قلب التطبيق: أدوات مساعدة، الراوتر، الرئيسية، الأصناف
    =================================================================== */
 const CFG = window.APP_CONFIG || { business: {} };
-const BIZ = Object.assign({ name: 'دكان البيت', tagline: '', currency: 'ج.م', owner: 'عبدالله', phone: '', address: '' }, CFG.business || {});
+const BIZ = Object.assign({ name: 'COCO CRUSH', tagline: '', currency: 'ج.م', owner: 'عبدالله', phone: '', address: '' }, CFG.business || {});
 
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
