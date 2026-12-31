@@ -58,7 +58,8 @@ function viewAccounts() {
             </div>
           </button>`).join('')}</div>`
         : `<div class="card"><div class="empty"><div class="ic">${ICON.users}</div><h3>مفيش عملاء</h3></div></div>`)
-      : (ss.length ? `<div class="list">${ss.map(({ s, total, paid, due }) => `
+      : `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn btn-sm btn-primary" data-act="supplier-new">${ICON.plus} مورد جديد</button></div>
+        ${ss.length ? `<div class="list">${ss.map(({ s, total, paid, due }) => `
           <button class="row" data-act="stmt-supplier" data-id="${s.id}">
             <div class="thumb">${esc(s.name.slice(0, 1))}</div>
             <div class="main">
@@ -70,7 +71,7 @@ function viewAccounts() {
               <div class="sub">${due > 0 ? 'عليه' : (due < 0 ? 'له عندنا' : 'مسدد')}</div>
             </div>
           </button>`).join('')}</div>`
-        : `<div class="card"><div class="empty"><div class="ic">${ICON.wallet}</div><h3>مفيش موردين</h3></div></div>`)}
+        : `<div class="card"><div class="empty"><div class="ic">${ICON.wallet}</div><h3>مفيش موردين</h3><p>ابدأ بمورد جديد من الزرار فوق.</p></div></div>`}`}
   `;
   return { title: 'الحسابات', html };
 }
