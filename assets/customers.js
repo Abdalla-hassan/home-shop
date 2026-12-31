@@ -172,6 +172,8 @@ document.addEventListener('click', async (e) => {
     case 'backup-load': await restoreServerBackup(id); break;
     case 'pur-new': S_PUR.cart = []; S_PUR.supplierId = null; S_PUR.editId = null; S_PUR.meta = { discount: 0, payment: 'cash', notes: '' }; go('#/purchase/new'); break;
     case 'pick-supplier': supplierPicker(); break;
+    case 'supplier-new': supplierSheet(null); break;
+    case 'supplier-edit': supplierSheet(id); break;
     case 'pick-sup': S_PUR.supplierId = id; closeSheet(); route(); break;
     case 'pur-filter': S_PUR.filter = id; route(); break;
     case 'pur-range': S_PUR.range = id; route(); break;
@@ -305,6 +307,13 @@ document.addEventListener('submit', async (e) => {
       if (amount <= 0) { toast('اكتب مبلغ صحيح'); return; }
       await DB.addPayment(kind === 'pay-customer' ? 'customer' : 'supplier', f.get('party_id'), f.get('party_name'), amount, f.get('note') || '');
       closeSheet(); route(); toast('اتسجلت الدفعة ✓');
+    }
+    if (kind === 'supplier') {
+      const sp = { id: f.get('id') || null, name: f.get('name').trim(), phone: f.get('phone').trim(), items: f.get('items').trim(), notes: f.get('notes').trim() };
+      if (!sp.name) { toast('اكتب اسم المورد'); return; }
+      if (!sp.id) delete sp.id;
+      await DB.saveSupplier(sp);
+      closeSheet(); route(); toast('اتحفظ ✓');
     }
     if (kind === 'customer') {
       const c = { id: f.get('id') || null, name: f.get('name').trim(), phone: f.get('phone').trim(), address: f.get('address').trim(), notes: f.get('notes').trim() };
