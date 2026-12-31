@@ -8,8 +8,9 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nfmt = (n) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(Number(n) || 0);
-const money = (n) => nfmt(n) + ' ' + BIZ.currency;
-const money0 = (n) => nfmt(n);
+const nfmtMoney = (n) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(n) || 0);
+const money = (n) => nfmtMoney(n) + ' ' + BIZ.currency;
+const money0 = (n) => nfmtMoney(n);
 // الكميات بتتباع بالوزن كمان: ربع ونص وتلات أرباع
 const WEIGHT_UNIT = /كيلو|كجم|جم|جرام|لتر|كجم/i;
 const qtyStep = (unit) => (WEIGHT_UNIT.test(String(unit || '')) ? 0.25 : 1);
