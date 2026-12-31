@@ -167,28 +167,23 @@ function viewNewOrder() {
         const again = $('#add-search');
         if (again) { again.focus(); again.setSelectionRange(caret, caret); }
       });
-      document.querySelectorAll('.sale-price').forEach((inp) => {
-        inp.addEventListener('input', () => {
-          const c = S.cart.find((x) => x.product_id === inp.dataset.id);
-          if (!c) return;
-          c.unit_price = Math.round((Number(inp.value) || 0) * 100) / 100;
-          const box = $('#cart-box');
-          if (box) box.innerHTML = cartHtml();
-          const tot = $('#cta-total');
-          if (tot) tot.textContent = money(cartTotals().total);
+      if (!window.__cartDelegated) {
+        window.__cartDelegated = true;
+        document.addEventListener('input', (e) => {
+          const el = e.target;
+          if (el.classList && el.classList.contains('qty-in')) {
+            const c = S.cart.find((x) => x.product_id === el.dataset.id);
+            if (!c) return;
+            c.qty = roundQty(el.value);
+            refreshCartLine(el.dataset.id);
+          } else if (el.classList && el.classList.contains('sale-price')) {
+            const c = S.cart.find((x) => x.product_id === el.dataset.id);
+            if (!c) return;
+            c.unit_price = Math.round((Number(el.value) || 0) * 100) / 100;
+            refreshCartLine(el.dataset.id);
+          }
         });
-      });
-      document.querySelectorAll('.qty-in').forEach((inp) => {
-        inp.addEventListener('input', () => {
-          const c = S.cart.find((x) => x.product_id === inp.dataset.id);
-          if (!c) return;
-          c.qty = roundQty(inp.value);
-          const box = $('#cart-box');
-          if (box) box.innerHTML = cartHtml();
-          const tot = $('#cta-total');
-          if (tot) tot.textContent = money(cartTotals().total);
-        });
-      });
+      }
       ['delivery', 'discount', 'notes'].forEach((k) => {
         const el = $('#f-' + k);
         if (!el) return;
@@ -209,7 +204,10 @@ function cartHtml() {
   return `
     ${S.cart.map((c) => `
       <div class="row" style="padding-inline:0">
-        <div class="main"><div class="t">${esc(c.name)}</div><div class="s">${money(c.unit_price)} × ${nfmt(c.qty)}${c.unit ? ' ' + esc(c.unit) : ''} = ${money(c.unit_price * c.qty)}</div></div>
+        <div class="main">
+          <div class="t">${esc(c.name)}</div>
+          <div class="s"><span id="sum-${c.product_id}">${money(c.unit_price)} × ${nfmt(c.qty)}${c.unit ? ' ' + esc(c.unit) : ''} = ${money(c.unit_price * c.qty)}</span></div>
+        </div>
         <div class="end" style="display:flex;align-items:center;gap:6px">
           <input class="sale-price" data-id="${c.product_id}" type="number" step="0.01" inputmode="decimal" value="${roundQty(c.unit_price)}"
                  style="width:74px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
@@ -220,11 +218,32 @@ function cartHtml() {
         </div>
       </div>`).join('')}
     <div class="totals" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px">
-      <div class="line"><span>المجموع</span><b class="num">${money(t.subtotal)}</b></div>
+      <div class="line"><span>المجموع</span><b class="num" id="t-sub">${money(t.subtotal)}</b></div>
       ${Number(S.meta.discount) ? `<div class="line"><span>خصم</span><b class="num">− ${money(S.meta.discount)}</b></div>` : ''}
       ${Number(S.meta.delivery) ? `<div class="line"><span>توصيل</span><b class="num">${money(S.meta.delivery)}</b></div>` : ''}
       <div class="line grand"><span>الإجمالي</span><b class="num">${money(t.total)}</b></div>
     </div>`;
+}
+
+function refreshCartLine(pid) {
+  const c = S.cart.find((x) => x.product_id === pid);
+  if (!c) return;
+  const sum = document.querySelector('#sum-' + pid);
+  if (sum) sum.textContent = `${money(c.unit_price)} × ${nfmt(c.qty)}${c.unit ? ' ' + c.unit : ''} = ${money(c.unit_price * c.qty)}`;
+  const sub = document.querySelector('#t-sub');
+  if (sub) sub.textContent = money(cartTotals().subtotal);
+  const box = document.querySelector('#cart-box');
+  if (box) {
+    const totals = box.querySelector('.totals');
+    if (totals) {
+      const t = cartTotals();
+      const vals = totals.querySelectorAll('.line b');
+      const last = vals[vals.length - 1];
+      if (last) last.textContent = money(t.total);
+    }
+  }
+  const cta = document.querySelector('#cta-total');
+  if (cta) cta.textContent = money(cartTotals().total);
 }
 
 function customerPicker() {
