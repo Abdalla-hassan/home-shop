@@ -123,6 +123,8 @@ function viewReports() {
         <div class="line"><span>طلبات مفتوحة</span><b class="num">${live.filter((o) => o.status !== 'delivered').length}</b></div>
         <div class="line"><span>إجمالي التحصيل</span><b class="num">${money(live.reduce((a, o) => a + Number(o.paid || 0), 0))}</b></div>
         <div class="line"><span>مستحق على العملاء (آجل)</span><b class="num" style="color:var(--red)">${money(live.reduce((a, o) => a + (Number(o.total) - Number(o.paid || 0)), 0))}</b></div>
+        <div class="line"><span>مستحق للموردين</span><b class="num" style="color:var(--red)">${money((DB.data.suppliers || []).reduce((a, x) => a + Math.max(0, Number(x.total_purchases || 0) - Number(x.paid || 0)), 0))}</b></div>
+        <div class="line"><span>تحصيلات في الفترة</span><b class="num" style="color:var(--green)">${money((DB.data.payments || []).filter((p) => p.party_type === 'customer' && inRange(p.created_at.slice(0, 10), r)).reduce((a, p) => a + Number(p.amount), 0))}</b></div>
       </div>
     </div>
   `;
@@ -150,6 +152,9 @@ document.addEventListener('click', async (e) => {
     case 'pick-cust': S.customerId = id; closeSheet(); route(); break;
     case 'orders-filter': S.orderFilter = id; route(); break;
     case 'pay-type': S.meta.payment = id; route(); break;
+    case 'acc-tab': S_ACC.tab = id; route(); break;
+    case 'stmt-customer': customerStatement(id); break;
+    case 'stmt-supplier': supplierStatement(id); break;
     case 'report-range': S.reportRange = id; route(); break;
     case 'order-open': go('#/order/' + id); break;
     case 'order-new': S.cart = []; S.customerId = null; go('#/order/new'); break;
@@ -215,6 +220,12 @@ document.addEventListener('submit', async (e) => {
     if (kind === 'stock') {
       await DB.addStock(f.get('product_id'), Number(f.get('qty')) || 0, Number(f.get('unit_cost')) || 0, f.get('note') || '');
       closeSheet(); route(); toast('اتضاف للمخزون ✓');
+    }
+    if (kind === 'pay-customer' || kind === 'pay-supplier') {
+      const amount = Number(f.get('amount')) || 0;
+      if (amount <= 0) { toast('اكتب مبلغ صحيح'); return; }
+      await DB.addPayment(kind === 'pay-customer' ? 'customer' : 'supplier', f.get('party_id'), f.get('party_name'), amount, f.get('note') || '');
+      closeSheet(); route(); toast('اتسجلت الدفعة ✓');
     }
     if (kind === 'customer') {
       const c = { id: f.get('id') || null, name: f.get('name').trim(), phone: f.get('phone').trim(), address: f.get('address').trim(), notes: f.get('notes').trim() };
