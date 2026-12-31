@@ -54,6 +54,7 @@ function viewPurchaseNew() {
   const sup = (DB.data.suppliers || []).find((x) => x.id === S_PUR.supplierId);
   const prods = DB.data.products.filter((p) => p.is_active !== false);
   const t = purchaseTotals();
+  const editPur = S_PUR.editId ? (DB.data.purchases || []).find((p) => p.id === S_PUR.editId) : null;
 
   const html = `
     <div class="card">
@@ -104,11 +105,11 @@ function viewPurchaseNew() {
 
     <div class="sticky-cta no-print" style="position:sticky;margin-top:14px">
       <div class="sum"><div class="k">إجمالي الفاتورة</div><div class="v num" id="p-total">${money(t.total)}</div></div>
-      <button class="btn btn-primary" data-act="pur-save" ${S_PUR.cart.length ? '' : 'disabled'}>حفظ الفاتورة</button>
+      <button class="btn btn-primary" data-act="pur-save" ${S_PUR.cart.length ? '' : 'disabled'}>${editPur ? 'حفظ التعديل' : 'حفظ الفاتورة'}</button>
     </div>
   `;
   return {
-    title: 'فاتورة مشتريات', html, back: true,
+    title: editPur ? ('تعديل فاتورة مشتريات رقم ' + editPur.purchase_no) : 'فاتورة مشتريات', html, back: true,
     after() {
       const d = $('#p-discount'), n = $('#p-notes');
       document.querySelectorAll('.pur-price').forEach((inp) => {
@@ -180,6 +181,7 @@ function viewPurchase(id) {
       <div style="display:flex;gap:14px;margin-top:12px;font-size:13px" class="muted">
         <span>${fmtDate(p.purchase_date)}</span><span>•</span><span>${esc(p.supplier_name || 'مورد')}</span>
       </div>
+      ${p.updated_at ? `<div class="tiny muted" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">اتعدلت ${fmtDate(String(p.updated_at).slice(0, 10))}</div>` : ''}
     </div>
 
     <div class="section-head"><h2>الأصناف</h2></div>
@@ -216,7 +218,10 @@ function viewPurchase(id) {
       <div class="line grand"><span>الصافي بعد المرتجع</span><b class="num">${money(Number(p.total) - retTotal)}</b></div>
     </div></div>` : ''}
 
-    <button class="btn btn-block" style="margin-top:14px" data-act="pur-return" data-id="${p.id}" ${its.some((i) => Number(i.qty) > 0) ? '' : 'disabled'}>مرتجع من الفاتورة</button>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn btn-primary" style="flex:1" data-act="pur-edit" data-id="${p.id}">تعديل الفاتورة</button>
+      <button class="btn" data-act="pur-return" data-id="${p.id}" ${its.some((i) => Number(i.qty) > 0) ? '' : 'disabled'}>مرتجع من الفاتورة</button>
+    </div>
   `};
 }
 
@@ -246,7 +251,25 @@ async function savePurchase() {
   if (!S_PUR.cart.length) return toast('ضيف صنف واحد على الأقل');
   const t = purchaseTotals();
   const sup = (DB.data.suppliers || []).find((x) => x.id === S_PUR.supplierId);
+  const editId = S_PUR.editId;
   try {
+    if (editId) {
+      const rec = await DB.updatePurchase(editId, {
+        supplier_id: S_PUR.supplierId || null,
+        supplier_name: sup ? sup.name : 'مورد',
+        subtotal: t.subtotal,
+        discount: Number(S_PUR.meta.discount) || 0,
+        total: t.total,
+        payment_type: S_PUR.meta.payment || 'cash',
+        paid: (S_PUR.meta.payment === 'credit') ? 0 : t.total,
+        notes: S_PUR.meta.notes || ''
+      }, S_PUR.cart.map((c) => ({ product_id: c.product_id, name: c.name, qty: c.qty, unit_cost: c.unit_cost })));
+      S_PUR.cart = []; S_PUR.supplierId = null; S_PUR.meta = { discount: 0, payment: 'cash', notes: '' }; S_PUR.editId = null;
+      toast('التعديل اتحفظ ✓');
+      location.hash = '#/purchase/' + (rec && rec.id ? rec.id : editId);
+      setTimeout(route, 80);
+      return;
+    }
     const rec = await DB.savePurchase({
       supplier_id: S_PUR.supplierId || null,
       supplier_name: sup ? sup.name : 'مورد',
