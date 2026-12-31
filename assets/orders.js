@@ -7,7 +7,7 @@ function viewOrders() {
   const f = S.orderFilter;
   const list = f === 'all' ? all : all.filter((o) => o.status === f);
   const tabs = [['all', 'الكل'], ['new', 'جديد'], ['confirmed', 'مؤكد'], ['delivered', 'تم التسليم'], ['canceled', 'ملغي']];
-  const sum = list.filter((o) => o.status !== 'canceled').reduce((a, o) => a + Number(o.total), 0);
+  const sum = list.filter((o) => isSale(o)).reduce((a, o) => a + Number(o.total), 0);
 
   const html = `
     <div class="segmented">
@@ -49,7 +49,8 @@ function viewOrder(id) {
     <div class="list">
       ${its.map((i) => `
         <div class="row">
-          <div class="main"><div class="t">${esc(i.name)}</div><div class="s">${nfmt(i.qty)} × ${money(i.unit_price)}</div></div>
+          <div class="main"><div class="t">${esc(i.name)}</div><div class="s">${nfmt(i.qty)} × ${money(i.unit_price)}</div>
+            ${Number(i.unit_price) < Number(i.cost_price) ? `<div class="tiny" style="color:var(--red)">تحت التكلفة — التكلفة ${money(i.cost_price)}</div>` : ''}</div>
           <div class="end"><div class="amt num">${money0(Number(i.qty) * Number(i.unit_price))}</div></div>
         </div>`).join('') || '<div class="row"><div class="main muted">مفيش أصناف</div></div>'}
     </div>
@@ -60,24 +61,32 @@ function viewOrder(id) {
         ${Number(o.discount) ? `<div class="line"><span>خصم</span><b class="num">− ${money(o.discount)}</b></div>` : ''}
         ${Number(o.delivery_fee) ? `<div class="line"><span>توصيل</span><b class="num">${money(o.delivery_fee)}</b></div>` : ''}
         <div class="line grand"><span>المطلوب</span><b class="num">${money(o.total)}</b></div>
-        <div class="line"><span>طريقة الدفع</span><b>${o.payment_type === 'credit' ? 'آجل' : 'كاش'}</b></div>
+        <div class="line"><span>طريقة الدفع</span><b>${o.payment_type === 'reserve' ? 'حجز — مش محسوب مبيعات' : (o.payment_type === 'credit' ? 'آجل' : 'كاش')}</b></div>
         ${Number(o.paid) ? `<div class="line"><span>مدفوع</span><b class="num">${money(o.paid)}</b></div>` : ''}
         ${remaining > 0 && Number(o.paid) ? `<div class="line"><span>الباقي</span><b class="num" style="color:var(--red)">${money(remaining)}</b></div>` : ''}
-        ${o.status !== 'canceled' ? `<div class="line"><span>ربح الطلب</span><b class="num" style="color:var(--green)">${money(profit)}</b></div>` : ''}
+        ${isSale(o) ? `<div class="line"><span>ربح الطلب</span><b class="num" style="color:var(--green)">${money(profit)}</b></div>` : ''}
       </div>
       ${o.notes ? `<p class="tiny muted" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">${esc(o.notes)}</p>` : ''}
     </div>
 
+    ${isReserved(o) ? `
+    <div class="card" style="margin-top:14px;border-color:var(--amber)">
+      <div class="tiny" style="color:var(--amber)">حجز — الكمية محفوظة للعميل ومش محسوبة مبيعات ولا ربح</div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn btn-primary" style="flex:1" data-act="reserve-convert" data-id="${o.id}">تحويل لمبيعات</button>
+        <button class="btn" data-act="reserve-cancel" data-id="${o.id}" style="color:var(--red)">إلغاء الحجز</button>
+      </div>
+    </div>` : `
     <div class="section-head"><h2>تغيير الحالة</h2></div>
     <div class="segmented">
-      ${Object.entries(STATUS).map(([k, v]) => `<button class="chip ${o.status === k ? 'active' : ''}" data-act="set-status" data-id="${o.id}" data-status="${k}">${v.label}</button>`).join('')}
-    </div>
+      ${Object.entries(STATUS).filter(([k]) => k !== 'reserved').map(([k, v]) => `<button class="chip ${o.status === k ? 'active' : ''}" data-act="set-status" data-id="${o.id}" data-status="${k}">${v.label}</button>`).join('')}
+    </div>`}
 
     <div style="display:flex;gap:8px;margin-top:16px">
       <button class="btn btn-primary" style="flex:1" data-act="invoice" data-id="${o.id}">${ICON.print} الفاتورة</button>
       ${o.status !== 'canceled' ? `<button class="btn" data-act="order-edit" data-id="${o.id}">تعديل</button>` : ''}
-      <button class="btn" data-act="sale-return" data-id="${o.id}">مرتجع</button>
-      ${Number(o.paid) < Number(o.total) && o.status !== 'canceled' ? `<button class="btn" data-act="mark-paid" data-id="${o.id}">${ICON.wallet} تم التحصيل</button>` : ''}
+      ${isReserved(o) ? '' : `<button class="btn" data-act="sale-return" data-id="${o.id}">مرتجع</button>`}
+      ${Number(o.paid) < Number(o.total) && isSale(o) ? `<button class="btn" data-act="mark-paid" data-id="${o.id}">${ICON.wallet} تم التحصيل</button>` : ''}
     </div>
     <button class="btn btn-ghost btn-block" style="margin-top:8px;color:var(--red)" data-act="order-del" data-id="${o.id}">حذف الطلب</button>
   `;
@@ -126,7 +135,7 @@ function viewNewOrder() {
             <div class="thumb">${esc(p.name.slice(0, 1))}</div>
             <div class="main">
               <div class="t">${esc(p.name)}</div>
-              <div class="s">متاح ${nfmt(p.stock_qty)}${p.unit ? ' ' + esc(p.unit) : ''}${inCart ? ' • في الفاتورة' : ''}</div>
+              <div class="s">متاح ${nfmt(Math.max(0, Number(p.stock_qty) - reservedQty(p.id)))}${p.unit ? ' ' + esc(p.unit) : ''}${reservedQty(p.id) ? ' • محجوز ' + nfmt(reservedQty(p.id)) : ''}${inCart ? ' • في الفاتورة' : ''}</div>
             </div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap">
@@ -138,6 +147,7 @@ function viewNewOrder() {
                    style="width:70px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
             <button class="btn btn-sm" style="margin-inline-start:auto" data-act="cart-add" data-id="${p.id}">${inCart ? 'تحديث' : ICON.plus + ' ضيف'}</button>
           </div>
+          ${Number(pPrice) < Number(p.cost_price) ? `<div class="tiny" style="color:var(--red);margin-top:4px">تحت التكلفة — التكلفة ${money(p.cost_price)}</div>` : ''}
         </div>`;
       }).join('')}
     </div>
@@ -151,10 +161,12 @@ function viewNewOrder() {
         <label class="field"><span>خصم</span><input id="f-discount" type="number" inputmode="decimal" value="${esc(S.meta.discount)}"></label>
       </div>
       <label class="field"><span>ملاحظات</span><input id="f-notes" value="${esc(S.meta.notes)}" placeholder="ميعاد التوصيل، تفاصيل…"></label>
+      ${S.meta.payment === 'reserve' ? `<p class="tiny" style="color:var(--amber);margin-bottom:8px">الحجز مش بيتحسب مبيعات ولا ربح، والكمية بتتحفظ للعميل لحد ما تحوّله لمبيعات أو تلغيه.</p>` : ''}
       <div class="field" style="margin-bottom:0"><span>طريقة الدفع</span>
         <div class="segmented" style="padding-bottom:0">
           <button type="button" class="chip ${S.meta.payment === 'cash' ? 'active' : ''}" data-act="pay-type" data-id="cash">كاش</button>
           <button type="button" class="chip ${S.meta.payment === 'credit' ? 'active' : ''}" data-act="pay-type" data-id="credit">آجل</button>
+          <button type="button" class="chip ${S.meta.payment === 'reserve' ? 'active' : ''}" data-act="pay-type" data-id="reserve">حجز</button>
         </div>
       </div>
     </div>
@@ -225,6 +237,7 @@ function cartHtml() {
           <div class="amt num" id="amt-${c.product_id}">${money(c.unit_price * c.qty)}</div>
         </div>
         <div class="s tiny muted" id="sum-${c.product_id}">${money(c.unit_price)} × ${nfmt(c.qty)}${c.unit ? ' ' + esc(c.unit) : ''}</div>
+        ${Number(c.unit_price) < Number(c.cost_price) ? `<div class="tiny" id="warn-${c.product_id}" style="color:var(--red);margin-top:2px">تحت التكلفة — التكلفة ${money(c.cost_price)} والسعر ${money(c.unit_price)}</div>` : ''}
         <div style="display:flex;gap:6px;align-items:center;margin-top:8px">
           <span class="tiny muted">السعر</span>
           <input class="sale-price" data-id="${c.product_id}" type="number" step="0.01" inputmode="decimal" value="${roundQty(c.unit_price)}"
@@ -251,6 +264,15 @@ function refreshCartLine(pid) {
   if (sum) sum.textContent = `${money(c.unit_price)} × ${nfmt(c.qty)}${c.unit ? ' ' + c.unit : ''}`;
   const amt = document.querySelector('#amt-' + pid);
   if (amt) amt.textContent = money(c.unit_price * c.qty);
+  const warn = document.querySelector('#warn-' + pid);
+  const under = Number(c.unit_price) < Number(c.cost_price);
+  if (warn && !under) warn.remove();
+  if (!warn && under) {
+    const row = amt && amt.closest('div[style*="border-bottom"]');
+    if (row) row.insertAdjacentHTML('beforeend', `<div class="tiny" id="warn-${pid}" style="color:var(--red);margin-top:2px">تحت التكلفة — التكلفة ${money(c.cost_price)} والسعر ${money(c.unit_price)}</div>`);
+  } else if (warn && under) {
+    warn.textContent = `تحت التكلفة — التكلفة ${money(c.cost_price)} والسعر ${money(c.unit_price)}`;
+  }
   const sub = document.querySelector('#t-sub');
   if (sub) sub.textContent = money(cartTotals().subtotal);
   const box = document.querySelector('#cart-box');
@@ -378,6 +400,7 @@ async function saveOrder() {
       go('#/order/' + (rec && rec.id ? rec.id : editId));
       return;
     }
+    const isRes = S.meta.payment === 'reserve';
     const order = await DB.createOrder({
       customer_id: S.customerId || null,
       customer_name: cust ? cust.name : 'نقدي',
@@ -385,8 +408,9 @@ async function saveOrder() {
       discount: Number(S.meta.discount) || 0,
       delivery_fee: Number(S.meta.delivery) || 0,
       total: t.total,
-      payment_type: S.meta.payment || 'cash',
-      paid: (S.meta.payment === 'credit') ? 0 : t.total,
+      payment_type: isRes ? 'reserve' : (S.meta.payment || 'cash'),
+      paid: (S.meta.payment === 'cash') ? t.total : 0,
+      status: isRes ? 'reserved' : 'new',
       notes: S.meta.notes || ''
     }, S.cart.map((c) => ({
       product_id: c.product_id, name: c.name, unit: c.unit,
@@ -404,6 +428,19 @@ async function saveOrder() {
   }
 }
 
+
+function reserveConvertSheet(orderId) {
+  const o = DB.data.orders.find((x) => x.id === orderId);
+  if (!o) return;
+  openSheet('تحويل حجز لمبيعات — طلب #' + o.order_no, `
+    <div class="card" style="margin-bottom:12px">
+      <p class="tiny muted">هيتحول الحجز لمبيعات، والمخزون هيتخصم، والطلب هيبدأ يتحسب في المبيعات والربح.</p>
+      <div class="totals" style="margin-top:8px"><div class="line grand"><span>إجمالي الطلب</span><b class="num">${money(o.total)}</b></div></div>
+    </div>
+    <button class="btn btn-primary btn-block" data-act="reserve-do" data-id="${o.id}" data-pay="cash">تحويل — كاش (مدفوع)</button>
+    <button class="btn btn-block" style="margin-top:8px" data-act="reserve-do" data-id="${o.id}" data-pay="credit">تحويل — آجل (على الحساب)</button>
+  `);
+}
 
 function saleReturnSheet(orderId) {
   const o = DB.data.orders.find((x) => x.id === orderId);
