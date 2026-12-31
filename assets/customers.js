@@ -227,6 +227,20 @@ document.addEventListener('click', async (e) => {
     case 'purchase-discount': purchaseDiscountSheet(id); break;
     case 'report-range': S.reportRange = id; route(); break;
     case 'order-open': go('#/order/' + id); break;
+    case 'order-cancel': {
+      const backTo = S.editOrderId ? ('#/order/' + S.editOrderId) : '#/orders';
+      S.cart = []; S.customerId = null; S.addSearch = ''; S.draft = {}; S.editOrderId = null;
+      S.meta = { delivery: 0, discount: 0, notes: '', payment: 'cash' };
+      go(backTo); toast('اتلغى — مفيش حاجة اتحفظت');
+      break;
+    }
+    case 'pur-cancel': {
+      const backTo = S_PUR.editId ? ('#/purchase/' + S_PUR.editId) : '#/purchases';
+      S_PUR.cart = []; S_PUR.supplierId = null; S_PUR.draft = {}; S_PUR.editId = null;
+      S_PUR.meta = { discount: 0, payment: 'cash', notes: '' };
+      go(backTo); toast('اتلغى — مفيش حاجة اتحفظت');
+      break;
+    }
     case 'order-new': S.cart = []; S.customerId = null; S.editOrderId = null; S.meta = { delivery: 0, discount: 0, notes: '', payment: 'cash' }; S.addSearch = ''; go('#/order/new'); break;
     case 'order-edit': {
       const o = DB.data.orders.find((x) => x.id === id);
