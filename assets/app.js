@@ -173,6 +173,7 @@ function viewHome() {
   const m = statsFor('month');
   const open = DB.data.orders.filter((o) => o.status === 'new' || o.status === 'confirmed');
   const low = lowStock();
+  const due = DB.data.orders.filter((o) => o.status !== 'canceled').reduce((a, o) => a + (Number(o.total) - Number(o.paid || 0)), 0);
   const recent = DB.data.orders.slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 5);
   const now = new Date();
 
@@ -198,7 +199,12 @@ function viewHome() {
         <div class="v num">${open.length}</div>
         <div class="foot">${open.filter((o) => o.status === 'new').length} جديد • ${open.filter((o) => o.status === 'confirmed').length} مؤكد</div>
       </div>
-      <div class="stat" style="grid-column:1/-1">
+      <div class="stat">
+        <div class="k">مستحق على العملاء</div>
+        <div class="v num" style="color:${due > 0 ? 'var(--red)' : 'inherit'}">${money0(due)}</div>
+        <div class="foot">${DB.data.orders.filter((o) => o.status !== 'canceled' && Number(o.total) > Number(o.paid || 0)).length} طلب آجل</div>
+      </div>
+      <div class="stat">
         <div class="k">أصناف محتاجة طلب</div>
         <div class="v num">${low.length}</div>
         <div class="foot">${low.length ? low.slice(0, 3).map((p) => esc(p.name)).join(' • ') : 'كل الأصناف موجودة'}</div>
