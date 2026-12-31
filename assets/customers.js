@@ -181,7 +181,14 @@ document.addEventListener('click', async (e) => {
     case 'pur-pay': S_PUR.meta.payment = id; route(); break;
     case 'pur-add': {
       const pr = DB.data.products.find((x) => x.id === id);
-      if (pr) S_PUR.cart.push({ product_id: pr.id, name: pr.name, unit: pr.unit, qty: 1, unit_cost: Number(pr.cost_price) || 0 });
+      if (!pr) { route(); break; }
+      const d = (S_PUR.draft && S_PUR.draft[id]) || {};
+      const qty = Number(d.qty) > 0 ? roundQty(d.qty) : 1;
+      const cost = d.price != null && d.price !== '' ? roundMoney(d.price) : (Number(pr.cost_price) || 0);
+      const ex = S_PUR.cart.find((x) => x.product_id === id);
+      if (ex) { ex.qty = qty; ex.unit_cost = cost; }
+      else S_PUR.cart.push({ product_id: pr.id, name: pr.name, unit: pr.unit, qty, unit_cost: cost });
+      if (S_PUR.draft) delete S_PUR.draft[id];
       route(); break;
     }
     case 'pur-inc': { const c = S_PUR.cart.find((x) => x.product_id === id); if (c) c.qty = roundQty(c.qty + qtyStep(c.unit)); route(); break; }
@@ -223,7 +230,14 @@ document.addEventListener('click', async (e) => {
     case 'print': window.print(); break;
     case 'cart-add': {
       const p = DB.data.products.find((x) => x.id === id);
-      if (p) S.cart.push({ product_id: p.id, name: p.name, unit: p.unit, qty: 1, unit_price: Number(p.sale_price), cost_price: Number(p.cost_price) });
+      if (!p) { route(); break; }
+      const d = (S.draft && S.draft[id]) || {};
+      const qty = Number(d.qty) > 0 ? roundQty(d.qty) : 1;
+      const price = d.price != null && d.price !== '' ? roundMoney(d.price) : Number(p.sale_price);
+      const ex = S.cart.find((x) => x.product_id === id);
+      if (ex) { ex.qty = qty; ex.unit_price = price; }
+      else S.cart.push({ product_id: p.id, name: p.name, unit: p.unit, qty, unit_price: price, cost_price: Number(p.cost_price) });
+      if (S.draft) delete S.draft[id];
       route(); break;
     }
     case 'cart-inc': {
