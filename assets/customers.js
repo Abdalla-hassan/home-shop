@@ -179,7 +179,7 @@ document.addEventListener('click', async (e) => {
     case 'pur-inc': { const c = S_PUR.cart.find((x) => x.product_id === id); if (c) c.qty += 1; route(); break; }
     case 'pur-dec': { const i = S_PUR.cart.findIndex((x) => x.product_id === id); if (i >= 0) { S_PUR.cart[i].qty -= 1; if (S_PUR.cart[i].qty <= 0) S_PUR.cart.splice(i, 1); } route(); break; }
     case 'pur-save': savePurchase(); break;
-    case 'pur-return': purchaseReturnSheet(id); break;
+    case 'pur-return': purchaseInvoiceReturnSheet(id); break;
     case 'expense-del': if (confirm('تحذف المصروف؟')) { await DB.deleteExpense(id); route(); toast('اتحذف'); } break;
     case 'exp-range': S_ACC.expRange = id; route(); break;
     case 'purchase-discount': purchaseDiscountSheet(id); break;
