@@ -639,6 +639,44 @@
       return old;
     },
 
+    async listBackups() {
+      if (!CLOUD) return [];
+      return (await rest('/backups?select=id,created_at,kind,row_counts&order=created_at.desc&limit=12')) || [];
+    },
+
+    async getBackup(id) {
+      if (!CLOUD) return null;
+      const rows = await rest('/backups?id=eq.' + id + '&select=*');
+      return (rows && rows[0]) || null;
+    },
+
+    async saveBackupToServer(payload) {
+      if (!CLOUD) return null;
+      const rows = await rest('/backups', { method: 'POST', body: { kind: 'manual', payload, row_counts: payload.counts } });
+      return rows && rows[0];
+    },
+
+    async restoreAll(data) {
+      const delOrder = ['order_items', 'returns', 'payments', 'purchase_items', 'purchases', 'orders', 'movements', 'expenses', 'products', 'customers', 'suppliers'];
+      const insOrder = ['products', 'customers', 'suppliers', 'orders', 'order_items', 'purchases', 'purchase_items', 'payments', 'returns', 'expenses', 'movements'];
+      if (!CLOUD) {
+        const d = localLoad();
+        insOrder.forEach((t) => { d[t] = clone(data[t] || []); });
+        localSave();
+        return true;
+      }
+      for (const t of delOrder) await rest('/' + t + '?id=not.is.null', { method: 'DELETE' });
+      for (const t of insOrder) {
+        const rows = data[t] || [];
+        for (let i = 0; i < rows.length; i += 150) {
+          const chunk = rows.slice(i, i + 150);
+          if (chunk.length) await rest('/' + t, { method: 'POST', body: chunk });
+        }
+      }
+      await pullAll();
+      return true;
+    },
+
     async deleteOrder(id) {
       if (CLOUD) {
         await rest('/order_items?order_id=eq.' + id, { method: 'DELETE' });
