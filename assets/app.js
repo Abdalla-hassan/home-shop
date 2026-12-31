@@ -84,6 +84,7 @@ function currentNavKey() {
   if (p.startsWith('/customers')) return 'customers';
   if (p.startsWith('/reports')) return 'home';
   if (p.startsWith('/accounts')) return 'accounts';
+  if (p.startsWith('/expenses')) return 'accounts';
   if (p.startsWith('/invoice')) return 'orders';
   return 'home';
 }
@@ -101,6 +102,7 @@ function route() {
   else if (parts[0] === 'customers') out = viewCustomers();
   else if (parts[0] === 'reports') out = viewReports();
   else if (parts[0] === 'accounts') out = viewAccounts();
+  else if (parts[0] === 'expenses') out = viewExpenses();
   else out = viewHome();
 
   $('#page-title').textContent = out.title || '';
@@ -148,7 +150,18 @@ function toast(msg) {
 const items = (orderId) => DB.data.order_items.filter((i) => i.order_id === orderId);
 function orderProfit(o) {
   if (o.status === 'canceled') return 0;
-  return items(o.id).reduce((a, i) => a + (Number(i.unit_price) - Number(i.cost_price)) * Number(i.qty), 0);
+  const gross = items(o.id).reduce((a, i) => a + (Number(i.unit_price) - Number(i.cost_price)) * Number(i.qty), 0);
+  return gross - Number(o.discount || 0);
+}
+function orderCost(o) {
+  if (o.status === 'canceled') return 0;
+  return items(o.id).reduce((a, i) => a + Number(i.cost_price) * Number(i.qty), 0);
+}
+function expensesIn(range) {
+  return (DB.data.expenses || []).filter((e) => inRange(e.spent_at, range)).reduce((a, e) => a + Number(e.amount), 0);
+}
+function discountsIn(range) {
+  return DB.data.orders.filter((o) => o.status !== 'canceled' && inRange(o.order_date, range)).reduce((a, o) => a + Number(o.discount || 0), 0);
 }
 function inRange(iso, range) {
   const d = new Date(iso + 'T00:00:00');
@@ -162,10 +175,13 @@ function inRange(iso, range) {
 function statsFor(range) {
   const live = DB.data.orders.filter((o) => o.status !== 'canceled' && inRange(o.order_date, range));
   const sales = live.reduce((a, o) => a + Number(o.total), 0);
-  const profit = live.reduce((a, o) => a + orderProfit(o), 0);
+  const gross = live.reduce((a, o) => a + orderProfit(o), 0);
+  const cogs = live.reduce((a, o) => a + orderCost(o), 0);
+  const exp = expensesIn(range);
+  const disc = discountsIn(range);
   const count = live.length;
   const items_count = live.reduce((a, o) => a + items(o.id).reduce((b, i) => b + Number(i.qty), 0), 0);
-  return { sales, profit, count, items_count, avg: count ? sales / count : 0 };
+  return { sales, gross, cogs, expenses: exp, discounts: disc, profit: gross - exp, count, items_count, avg: count ? sales / count : 0 };
 }
 const lowStock = () => DB.data.products.filter((p) => Number(p.stock_qty) <= Number(p.low_stock_at || 0));
 
@@ -190,12 +206,12 @@ function viewHome() {
       <div class="stat hero">
         <div class="k">مبيعات النهاردة</div>
         <div class="v num">${money0(t.sales)} <small>${esc(BIZ.currency)}</small></div>
-        <div class="foot">${t.count} ${t.count === 1 ? 'طلب' : 'طلبات'} • ربح ${money0(t.profit)} ${esc(BIZ.currency)}</div>
+        <div class="foot">${t.count} ${t.count === 1 ? 'طلب' : 'طلبات'} • صافي ربح ${money0(t.profit)} ${esc(BIZ.currency)}</div>
       </div>
       <div class="stat">
         <div class="k">مبيعات الشهر</div>
         <div class="v num">${money0(m.sales)}</div>
-        <div class="foot">ربح ${money0(m.profit)} ${esc(BIZ.currency)}</div>
+        <div class="foot">صافي ربح ${money0(m.profit)} ${esc(BIZ.currency)}</div>
       </div>
       <div class="stat">
         <div class="k">طلبات مفتوحة</div>
@@ -223,6 +239,7 @@ function viewHome() {
       <button data-act="go" data-href="#/order/new">${ICON.plus}<span>طلب جديد</span></button>
       <button data-act="product-new">${ICON.box}<span>صنف جديد</span></button>
       <button data-act="go" data-href="#/accounts">${ICON.wallet}<span>الحسابات</span></button>
+      <button data-act="go" data-href="#/expenses">${ICON.chart}<span>المصروفات</span></button>
     </div>
 
     <div class="section-head"><h2>أصناف محتاجة طلب</h2><button class="link" data-act="go" data-href="#/products">كل الأصناف</button></div>
