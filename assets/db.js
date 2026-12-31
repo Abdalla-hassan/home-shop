@@ -541,6 +541,104 @@
       }
     },
 
+    async updateOrder(orderId, order, items) {
+      const d = this.data;
+      const old = d.orders.find((o) => o.id === orderId);
+      if (!old) return;
+      const oldItems = d.order_items.filter((i) => i.order_id === orderId);
+      const active = old.status !== 'canceled';
+      const stamp = new Date().toISOString();
+      const rows = items.map((it) => Object.assign({ id: uid(), order_id: orderId }, it));
+
+      if (CLOUD) {
+        if (active) {
+          for (const it of oldItems) {
+            const p = d.products.find((x) => x.id === it.product_id);
+            if (!p) continue;
+            await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: Number(p.stock_qty) + Number(it.qty) } });
+            await rest('/movements', { method: 'POST', body: { id: uid(), product_id: p.id, kind: 'in', qty: Number(it.qty), unit_cost: it.cost_price, note: 'تعديل طلب #' + old.order_no + ' — رجوع الكمية القديمة', created_at: stamp } });
+          }
+        }
+        await rest('/order_items?order_id=eq.' + orderId, { method: 'DELETE' });
+        await rest('/order_items', { method: 'POST', body: rows });
+        if (active) {
+          for (const it of items) {
+            const p = d.products.find((x) => x.id === it.product_id);
+            if (p) await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: Math.max(0, Number(p.stock_qty) - Number(it.qty)) } });
+            await rest('/movements', { method: 'POST', body: { id: uid(), product_id: it.product_id, kind: 'out', qty: Number(it.qty), unit_cost: it.cost_price, note: 'تعديل طلب #' + old.order_no, created_at: stamp } });
+          }
+        }
+        await rest('/orders?id=eq.' + orderId, { method: 'PATCH', body: Object.assign({}, order, { updated_at: stamp }) });
+        await pullAll();
+      } else {
+        if (active) oldItems.forEach((it) => { const p = d.products.find((x) => x.id === it.product_id); if (p) p.stock_qty = Number(p.stock_qty) + Number(it.qty); });
+        d.order_items = d.order_items.filter((i) => i.order_id !== orderId).concat(rows);
+        if (active) items.forEach((it) => { const p = d.products.find((x) => x.id === it.product_id); if (p) p.stock_qty = Math.max(0, Number(p.stock_qty) - Number(it.qty)); });
+        Object.assign(old, order, { updated_at: stamp });
+        localSave();
+      }
+      return old;
+    },
+
+    async updatePurchase(purchaseId, purchase, items) {
+      const d = this.data;
+      const old = (d.purchases || []).find((p) => p.id === purchaseId);
+      if (!old) return;
+      const oldItems = (d.purchase_items || []).filter((i) => i.purchase_id === purchaseId);
+      const stamp = new Date().toISOString();
+      const rows = items.map((it) => Object.assign({ id: uid(), purchase_id: purchaseId }, it));
+      const sup = (d.suppliers || []).find((x) => x.id === old.supplier_id) || (d.suppliers || []).find((x) => x.name === purchase.supplier_name);
+
+      if (CLOUD) {
+        for (const it of oldItems) {
+          const p = d.products.find((x) => x.id === it.product_id);
+          if (!p) continue;
+          await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: Math.max(0, Number(p.stock_qty) - Number(it.qty)) } });
+          await rest('/movements', { method: 'POST', body: { id: uid(), product_id: p.id, kind: 'out', qty: Number(it.qty), unit_cost: it.unit_cost, note: 'تعديل فاتورة مشتريات رقم ' + old.purchase_no + ' — رجوع الكمية القديمة', created_at: stamp } });
+        }
+        await rest('/purchase_items?purchase_id=eq.' + purchaseId, { method: 'DELETE' });
+        await rest('/purchase_items', { method: 'POST', body: rows });
+        for (const it of items) {
+          const p = d.products.find((x) => x.id === it.product_id);
+          if (!p) continue;
+          const oldQty = Number(p.stock_qty), oldCost = Number(p.cost_price);
+          const newQty = oldQty + Number(it.qty);
+          const newCost = newQty > 0 ? ((oldQty * oldCost) + (Number(it.qty) * Number(it.unit_cost))) / newQty : Number(it.unit_cost);
+          await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: newQty, cost_price: Math.round(newCost * 100) / 100 } });
+          await rest('/movements', { method: 'POST', body: { id: uid(), product_id: p.id, kind: 'in', qty: Number(it.qty), unit_cost: Number(it.unit_cost), note: 'تعديل فاتورة مشتريات رقم ' + old.purchase_no, created_at: stamp } });
+        }
+        if (sup) {
+          let total = Number(sup.total_purchases || 0) - Number(old.total);
+          let paid = Number(sup.paid || 0);
+          if (old.payment_type === 'cash') paid -= Number(old.total);
+          total += Number(purchase.total);
+          if (purchase.payment_type === 'cash') paid += Number(purchase.total);
+          await rest('/suppliers?id=eq.' + sup.id, { method: 'PATCH', body: { total_purchases: Math.max(0, total), paid: Math.max(0, paid) } });
+        }
+        await rest('/purchases?id=eq.' + purchaseId, { method: 'PATCH', body: Object.assign({}, purchase, { updated_at: stamp }) });
+        await pullAll();
+      } else {
+        oldItems.forEach((it) => { const p = d.products.find((x) => x.id === it.product_id); if (p) p.stock_qty = Math.max(0, Number(p.stock_qty) - Number(it.qty)); });
+        d.purchase_items = d.purchase_items.filter((i) => i.purchase_id !== purchaseId).concat(rows);
+        items.forEach((it) => {
+          const p = d.products.find((x) => x.id === it.product_id);
+          if (!p) return;
+          const oldQty = Number(p.stock_qty), oldCost = Number(p.cost_price);
+          const newQty = oldQty + Number(it.qty);
+          p.cost_price = newQty > 0 ? Math.round((((oldQty * oldCost) + (Number(it.qty) * Number(it.unit_cost))) / newQty) * 100) / 100 : Number(it.unit_cost);
+          p.stock_qty = newQty;
+        });
+        if (sup) {
+          sup.total_purchases = Math.max(0, Number(sup.total_purchases || 0) - Number(old.total) + Number(purchase.total));
+          if (old.payment_type === 'cash') sup.paid = Math.max(0, Number(sup.paid || 0) - Number(old.total));
+          if (purchase.payment_type === 'cash') sup.paid = Number(sup.paid || 0) + Number(purchase.total);
+        }
+        Object.assign(old, purchase, { updated_at: stamp });
+        localSave();
+      }
+      return old;
+    },
+
     async deleteOrder(id) {
       if (CLOUD) {
         await rest('/order_items?order_id=eq.' + id, { method: 'DELETE' });
