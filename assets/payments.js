@@ -136,6 +136,7 @@ function supplierStatement(id) {
       </div>
       <button class="btn btn-primary btn-block" type="submit">تسجيل دفعة</button>
     </form>
+    <button class="btn btn-block" style="margin-top:8px" data-act="purchase-return" data-id="${s.id}">مرتجع مشتريات</button>
 
     ${moves.length ? `<div class="section-head"><h2>المشتريات</h2></div><div class="list">${moves.map((m) => `
       <div class="row"><div class="main"><div class="t">${nfmt(m.qty)} × ${nfmt(m.unit_cost)}</div><div class="s">${fmtDate((m.created_at || '').slice(0, 10))}</div></div>
@@ -143,5 +144,29 @@ function supplierStatement(id) {
 
     ${pays.length ? `<div class="section-head"><h2>الدفعات</h2></div><div class="list">${pays.map((p) => `
       <div class="row"><div class="main"><div class="t">${money0(p.amount)}</div><div class="s">${fmtDate(p.created_at.slice(0, 10))}${p.note ? ' • ' + esc(p.note) : ''}</div></div></div>`).join('')}</div>` : ''}
+  `);
+}
+
+
+function purchaseReturnSheet(supplierId) {
+  const s = (DB.data.suppliers || []).find((x) => x.id === supplierId);
+  if (!s) return;
+  const prods = DB.data.products.filter((p) => Number(p.stock_qty) > 0);
+  openSheet('مرتجع مشتريات — ' + s.name, `
+    <form data-form="purchase-return">
+      <input type="hidden" name="supplier_id" value="${s.id}">
+      <input type="hidden" name="supplier_name" value="${esc(s.name)}">
+      <label class="field"><span>الصنف</span>
+        <select name="product_id">
+          ${prods.map((p) => `<option value="${p.id}">${esc(p.name)} — متاح ${nfmt(p.stock_qty)} × ${nfmt(p.cost_price)}</option>`).join('')}
+        </select>
+      </label>
+      <div class="grid-2">
+        <label class="field"><span>الكمية المرتجعة</span><input name="qty" type="number" step="0.25" inputmode="decimal" required></label>
+        <label class="field"><span>السبب</span><input name="reason" placeholder="بضاعة تالفة / غلط"></label>
+      </div>
+      <p class="tiny muted" style="margin-bottom:10px">المرتجع بيخصم الكمية من المخزون، وبيقلل المستحق للمورد بقيمة الشراء.</p>
+      <button class="btn btn-primary btn-block" type="submit">تسجيل المرتجع</button>
+    </form>
   `);
 }
