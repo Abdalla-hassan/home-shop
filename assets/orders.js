@@ -167,6 +167,17 @@ function viewNewOrder() {
         const again = $('#add-search');
         if (again) { again.focus(); again.setSelectionRange(caret, caret); }
       });
+      document.querySelectorAll('.qty-in').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          const c = S.cart.find((x) => x.product_id === inp.dataset.id);
+          if (!c) return;
+          c.qty = roundQty(inp.value);
+          const box = $('#cart-box');
+          if (box) box.innerHTML = cartHtml();
+          const tot = $('#cta-total');
+          if (tot) tot.textContent = money(cartTotals().total);
+        });
+      });
       ['delivery', 'discount', 'notes'].forEach((k) => {
         const el = $('#f-' + k);
         if (!el) return;
@@ -187,10 +198,11 @@ function cartHtml() {
   return `
     ${S.cart.map((c) => `
       <div class="row" style="padding-inline:0">
-        <div class="main"><div class="t">${esc(c.name)}</div><div class="s">${money(c.unit_price)} × ${c.qty} = ${money(c.unit_price * c.qty)}</div></div>
-        <div class="end" style="display:flex;align-items:center;gap:8px">
+        <div class="main"><div class="t">${esc(c.name)}</div><div class="s">${money(c.unit_price)} × ${nfmt(c.qty)}${c.unit ? ' ' + esc(c.unit) : ''} = ${money(c.unit_price * c.qty)}</div></div>
+        <div class="end" style="display:flex;align-items:center;gap:6px">
           <button class="icon-btn" style="width:32px;height:32px" data-act="cart-dec" data-id="${c.product_id}">−</button>
-          <b class="num">${c.qty}</b>
+          <input class="qty-in" data-id="${c.product_id}" type="number" step="${qtyStep(c.unit)}" min="0.01" inputmode="decimal" value="${roundQty(c.qty)}"
+                 style="width:70px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
           <button class="icon-btn" style="width:32px;height:32px" data-act="cart-inc" data-id="${c.product_id}">+</button>
         </div>
       </div>`).join('')}
@@ -281,6 +293,7 @@ function viewInvoice(id) {
 }
 
 async function saveOrder() {
+  S.cart = S.cart.filter((c) => Number(c.qty) > 0);
   if (!S.cart.length) return toast('ضيف صنف واحد على الأقل');
   const t = cartTotals();
   const cust = DB.data.customers.find((c) => c.id === S.customerId);
