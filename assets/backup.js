@@ -75,20 +75,32 @@ function downloadBackupCsv() {
   return name;
 }
 
-async function restoreFromObject(p, sourceLabel) {
+let PENDING_RESTORE = null;
+
+function restoreFromObject(p, sourceLabel) {
   if (!p || p.format !== 'coco-crush-backup' || !p.data || !p.data.products) {
     toast('الملف مش نسخة احتياطية صحيحة');
     return false;
   }
-  const lines = BACKUP_TABLES.map((t) => `${BACKUP_LABELS[t]}: ${(p.data[t] || []).length}`).join('\n');
+  PENDING_RESTORE = { payload: p, source: sourceLabel || 'ملف' };
+  const lines = BACKUP_TABLES.map((t) => `<div class="line"><span>${BACKUP_LABELS[t]}</span><b class="num">${(p.data[t] || []).length}</b></div>`).join('');
   const when = p.generated_at ? new Date(p.generated_at).toLocaleString('ar-EG') : 'غير معروف';
-  const ok = confirm(
-    'استرجاع نسخة احتياطية\n\n' +
-    'هيتم استبدال كل البيانات الحالية ببيانات النسخة دي:\n' + lines +
-    '\n\nتاريخ النسخة: ' + when + '\nالمصدر: ' + (sourceLabel || 'ملف') +
-    '\n\nالخطوة دي مش بترجع بالزرار. متأكد؟'
-  );
-  if (!ok) return false;
+  openSheet('تأكيد الاسترجاع', `
+    <div class="card" style="margin-bottom:12px">
+      <p class="tiny muted">هيتم استبدال كل البيانات الحالية ببيانات النسخة دي. الخطوة دي مش بترجع بالزرار.</p>
+      <div class="totals" style="margin-top:8px">${lines}</div>
+      <p class="tiny muted" style="margin-top:8px">تاريخ النسخة: ${when}<br>المصدر: ${esc(PENDING_RESTORE.source)}</p>
+    </div>
+    <button class="btn btn-primary btn-block" data-act="backup-do-restore">استبدل البيانات بالنسخة</button>
+  `);
+  return true;
+}
+
+async function doRestore() {
+  if (!PENDING_RESTORE) return toast('مفيش نسخة مختارة');
+  const p = PENDING_RESTORE.payload;
+  PENDING_RESTORE = null;
+  closeSheet();
   toast('بيتم الاسترجاع…');
   try {
     await DB.restoreAll(p.data);
