@@ -42,6 +42,7 @@ function viewOrder(id) {
         <span>•</span>
         <span>${esc(o.customer_name || 'عميل')}</span>
       </div>
+      ${o.updated_at ? `<div class="tiny muted" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">اتعدلت ${fmtDate(String(o.updated_at).slice(0, 10))}</div>` : ''}
     </div>
 
     <div class="section-head"><h2>الأصناف</h2></div>
@@ -74,6 +75,7 @@ function viewOrder(id) {
 
     <div style="display:flex;gap:8px;margin-top:16px">
       <button class="btn btn-primary" style="flex:1" data-act="invoice" data-id="${o.id}">${ICON.print} الفاتورة</button>
+      ${o.status !== 'canceled' ? `<button class="btn" data-act="order-edit" data-id="${o.id}">تعديل</button>` : ''}
       <button class="btn" data-act="sale-return" data-id="${o.id}">مرتجع</button>
       ${Number(o.paid) < Number(o.total) && o.status !== 'canceled' ? `<button class="btn" data-act="mark-paid" data-id="${o.id}">${ICON.wallet} تم التحصيل</button>` : ''}
     </div>
@@ -96,6 +98,7 @@ function viewNewOrder() {
   const cust = DB.data.customers.find((c) => c.id === S.customerId);
   const prods = DB.data.products.filter((p) => p.is_active !== false);
   const t = cartTotals();
+  const editOrder = S.editOrderId ? DB.data.orders.find((o) => o.id === S.editOrderId) : null;
 
   const html = `
     <div class="card">
@@ -150,11 +153,11 @@ function viewNewOrder() {
 
     <div class="sticky-cta no-print" style="position:sticky;margin-top:14px">
       <div class="sum"><div class="k">الإجمالي</div><div class="v num" id="cta-total">${money(t.total)}</div></div>
-      <button class="btn btn-primary" data-act="save-order" ${S.cart.length ? '' : 'disabled'}>حفظ الطلب</button>
+      <button class="btn btn-primary" data-act="save-order" ${S.cart.length ? '' : 'disabled'}>${editOrder ? 'حفظ التعديل' : 'حفظ الطلب'}</button>
     </div>
   `;
   return {
-    title: 'طلب جديد', html, back: true,
+    title: editOrder ? ('تعديل طلب #' + editOrder.order_no) : 'طلب جديد', html, back: true,
     after() {
       const inp = $('#add-search');
       if (inp) inp.addEventListener('input', (e) => {
@@ -281,7 +284,34 @@ async function saveOrder() {
   if (!S.cart.length) return toast('ضيف صنف واحد على الأقل');
   const t = cartTotals();
   const cust = DB.data.customers.find((c) => c.id === S.customerId);
+  const editId = S.editOrderId;
+  const oldOrder = editId ? DB.data.orders.find((o) => o.id === editId) : null;
   try {
+    if (editId && oldOrder) {
+      const paid = (S.meta.payment === 'credit') ? Math.min(Number(oldOrder.paid || 0), t.total) : t.total;
+      const rec = await DB.updateOrder(editId, {
+        customer_id: S.customerId || null,
+        customer_name: cust ? cust.name : 'نقدي',
+        subtotal: t.subtotal,
+        discount: Number(S.meta.discount) || 0,
+        delivery_fee: Number(S.meta.delivery) || 0,
+        total: t.total,
+        payment_type: S.meta.payment || 'cash',
+        paid,
+        notes: S.meta.notes || ''
+      }, S.cart.map((c) => ({
+        product_id: c.product_id, name: c.name, unit: c.unit,
+        qty: c.qty, unit_price: c.unit_price, cost_price: c.cost_price
+      })));
+      S.cart = [];
+      S.meta = { delivery: 0, discount: 0, notes: '', payment: 'cash' };
+      S.customerId = null;
+      S.addSearch = '';
+      S.editOrderId = null;
+      toast('التعديل اتحفظ ✓');
+      go('#/order/' + (rec && rec.id ? rec.id : editId));
+      return;
+    }
     const order = await DB.createOrder({
       customer_id: S.customerId || null,
       customer_name: cust ? cust.name : 'نقدي',
