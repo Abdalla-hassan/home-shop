@@ -155,7 +155,7 @@ async function renderBackupList() {
     const total = Object.values(c).reduce((a, n) => a + Number(n || 0), 0);
     return `<div class="row">
       <div class="main">
-        <div class="t">${b.kind === 'auto' ? 'نسخة أسبوعية تلقائية' : 'نسخة يدوية'}</div>
+        <div class="t">${b.kind === 'auto' ? 'نسخة يومية تلقائية' : 'نسخة يدوية'}</div>
         <div class="s">${fmtDate(String(b.created_at).slice(0, 10))} • ${total} صف</div>
       </div>
       <div class="end"><button class="btn btn-sm" data-act="backup-load" data-id="${b.id}">استرجاع</button></div>
