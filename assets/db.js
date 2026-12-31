@@ -100,7 +100,7 @@
       note: 'فاتورة شراء 2026/12', created_at: new Date(Date.now() - 12 * 864e5).toISOString()
     });
 
-    return { products, customers, orders, order_items, movements, suppliers: [], payments: [], returns: [], meta: { order_seq: seq } };
+    return { products, customers, orders, order_items, movements, suppliers: [], payments: [], returns: [], expenses: [], meta: { order_seq: seq } };
   }
 
   /* ---------------------------------------------------------------
@@ -168,8 +168,8 @@
     return txt ? JSON.parse(txt) : null;
   }
 
-  const TABLES = ['products', 'customers', 'orders', 'order_items', 'movements', 'suppliers', 'payments', 'returns'];
-  const cache = { products: [], customers: [], orders: [], order_items: [], movements: [], suppliers: [], payments: [], returns: [] };
+  const TABLES = ['products', 'customers', 'orders', 'order_items', 'movements', 'suppliers', 'payments', 'returns', 'expenses'];
+  const cache = { products: [], customers: [], orders: [], order_items: [], movements: [], suppliers: [], payments: [], returns: [], expenses: [] };
 
   async function pullAll() {
     const results = await Promise.all(TABLES.map((t) =>
@@ -333,6 +333,36 @@
         p.stock_qty = Number(p.stock_qty) + Number(qty);
         if (unitCost) p.cost_price = unitCost;
         d.movements.unshift({ id: uid(), product_id: p.id, kind: 'in', qty: Number(qty), unit_cost: unitCost || p.cost_price, note: note || '', created_at: new Date().toISOString() });
+        localSave();
+      }
+    },
+
+    async addExpense(row) {
+      const d = this.data;
+      const rec = { id: uid(), type: row.type || 'عام', note: row.note || '', amount: Number(row.amount) || 0, method: row.method || 'cash', spent_at: row.spent_at || new Date().toISOString().slice(0, 10), created_at: new Date().toISOString() };
+      if (CLOUD) { await rest('/expenses', { method: 'POST', body: rec }); await pullAll(); }
+      else { d.expenses = d.expenses || []; d.expenses.unshift(rec); localSave(); }
+    },
+
+    async deleteExpense(id) {
+      if (CLOUD) { await rest('/expenses?id=eq.' + id, { method: 'DELETE' }); await pullAll(); }
+      else { const d = localLoad(); d.expenses = (d.expenses || []).filter((e) => e.id !== id); localSave(); }
+    },
+
+    async addPurchaseDiscount(supplierId, supplierName, amount, reason) {
+      const d = this.data;
+      amount = Number(amount) || 0;
+      if (amount <= 0) return;
+      const row = { id: uid(), kind: 'purchase_discount', supplier_id: supplierId, supplier_name: supplierName || '', product_name: 'خصم مشتريات', qty: 0, unit_price: 0, amount, reason: reason || '', created_at: new Date().toISOString() };
+      if (CLOUD) {
+        await rest('/returns', { method: 'POST', body: row });
+        const sup = (d.suppliers || []).find((x) => x.id === supplierId);
+        if (sup) await rest('/suppliers?id=eq.' + sup.id, { method: 'PATCH', body: { total_purchases: Math.max(0, Number(sup.total_purchases) - amount) } });
+        await pullAll();
+      } else {
+        d.returns.unshift(row);
+        const sup = (d.suppliers || []).find((x) => x.id === supplierId);
+        if (sup) sup.total_purchases = Math.max(0, Number(sup.total_purchases) - amount);
         localSave();
       }
     },
