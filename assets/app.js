@@ -85,6 +85,7 @@ function currentNavKey() {
   if (p.startsWith('/reports')) return 'home';
   if (p.startsWith('/accounts')) return 'accounts';
   if (p.startsWith('/expenses')) return 'accounts';
+  if (p.startsWith('/purchase')) return 'accounts';
   if (p.startsWith('/invoice')) return 'orders';
   return 'home';
 }
@@ -114,6 +115,9 @@ function routeInner() {
   else if (parts[0] === 'reports') out = viewReports();
   else if (parts[0] === 'accounts') out = viewAccounts();
   else if (parts[0] === 'expenses') out = viewExpenses();
+  else if (parts[0] === 'purchases') out = viewPurchases();
+  else if (parts[0] === 'purchase' && parts[1] === 'new') out = viewPurchaseNew();
+  else if (parts[0] === 'purchase') out = viewPurchase(parts[1]);
   else out = viewHome();
 
   $('#page-title').textContent = out.title || '';
@@ -251,6 +255,7 @@ function viewHome() {
       <button data-act="go" data-href="#/order/new">${ICON.plus}<span>طلب جديد</span></button>
       <button data-act="product-new">${ICON.box}<span>صنف جديد</span></button>
       <button data-act="go" data-href="#/accounts">${ICON.wallet}<span>الحسابات</span></button>
+      <button data-act="go" data-href="#/purchases">${ICON.box}<span>المشتريات</span></button>
       <button data-act="go" data-href="#/expenses">${ICON.chart}<span>المصروفات</span></button>
     </div>
 
