@@ -1,7 +1,7 @@
 /* ===================================================================
    الحسابات: دفعات العملاء ودفعات الموردين + كشف حساب
    =================================================================== */
-const S_ACC = { tab: 'customers' };
+const S_ACC = { tab: 'customers', expRange: 'month' };
 
 function customersDue() {
   return DB.data.customers
@@ -35,9 +35,12 @@ function viewAccounts() {
       <div class="stat"><div class="k">مستحق للموردين</div><div class="v num" style="color:${dueS > 0 ? 'var(--red)' : 'inherit'}">${money0(dueS)}</div><div class="foot">${ss.filter((x) => x.due > 0).length} مورد</div></div>
     </div>
 
-    <div class="segmented" style="margin-top:14px">
-      <button class="chip ${tab === 'customers' ? 'active' : ''}" data-act="acc-tab" data-id="customers">عملاء</button>
-      <button class="chip ${tab === 'suppliers' ? 'active' : ''}" data-act="acc-tab" data-id="suppliers">موردين</button>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:14px">
+      <div class="segmented" style="flex:1;padding-bottom:0">
+        <button class="chip ${tab === 'customers' ? 'active' : ''}" data-act="acc-tab" data-id="customers">عملاء</button>
+        <button class="chip ${tab === 'suppliers' ? 'active' : ''}" data-act="acc-tab" data-id="suppliers">موردين</button>
+      </div>
+      <button class="btn btn-sm" data-act="go" data-href="#/expenses">المصروفات</button>
     </div>
 
     ${tab === 'customers'
@@ -136,7 +139,10 @@ function supplierStatement(id) {
       </div>
       <button class="btn btn-primary btn-block" type="submit">تسجيل دفعة</button>
     </form>
-    <button class="btn btn-block" style="margin-top:8px" data-act="purchase-return" data-id="${s.id}">مرتجع مشتريات</button>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn" style="flex:1" data-act="purchase-return" data-id="${s.id}">مرتجع مشتريات</button>
+      <button class="btn" style="flex:1" data-act="purchase-discount" data-id="${s.id}">خصم على المشتريات</button>
+    </div>
 
     ${moves.length ? `<div class="section-head"><h2>المشتريات</h2></div><div class="list">${moves.map((m) => `
       <div class="row"><div class="main"><div class="t">${nfmt(m.qty)} × ${nfmt(m.unit_cost)}</div><div class="s">${fmtDate((m.created_at || '').slice(0, 10))}</div></div>
@@ -167,6 +173,82 @@ function purchaseReturnSheet(supplierId) {
       </div>
       <p class="tiny muted" style="margin-bottom:10px">المرتجع بيخصم الكمية من المخزون، وبيقلل المستحق للمورد بقيمة الشراء.</p>
       <button class="btn btn-primary btn-block" type="submit">تسجيل المرتجع</button>
+    </form>
+  `);
+}
+
+
+/* ---------------- المصروفات ---------------- */
+const EXP_TYPES = ['بضاعة', 'توصيل', 'إيجار', 'كهرباء ومياه', 'نت وتليفون', 'تغليف', 'تسويق', 'أخرى'];
+
+function expInRange(e, range) {
+  if (range === 'all') return true;
+  const d = new Date(e.spent_at + 'T00:00:00');
+  const now = new Date();
+  if (range === 'month') return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  return d.getFullYear() === prev.getFullYear() && d.getMonth() === prev.getMonth();
+}
+
+function viewExpenses() {
+  const range = S_ACC.expRange || 'month';
+  const all = (DB.data.expenses || []).slice().sort((a, b) => (b.spent_at || '').localeCompare(a.spent_at || ''));
+  const list = all.filter((e) => expInRange(e, range));
+  const total = list.reduce((a, e) => a + Number(e.amount), 0);
+  const ranges = [['month', 'الشهر الحالي'], ['prev', 'الشهر اللي فات'], ['all', 'الكل']];
+
+  const html = `
+    <div class="segmented">${ranges.map(([k, l]) => `<button class="chip ${range === k ? 'active' : ''}" data-act="exp-range" data-id="${k}">${l}</button>`).join('')}</div>
+    <div class="stat hero" style="margin-top:10px">
+      <div class="k">إجمالي المصروفات</div>
+      <div class="v num">${money0(total)} <small>${esc(BIZ.currency)}</small></div>
+      <div class="foot">${list.length} مصروف</div>
+    </div>
+    <div class="section-head"><h2>المصروفات</h2><button class="link" data-act="expense-new">+ إضافة</button></div>
+    ${list.length ? `<div class="list">${list.map((e) => `
+      <button class="row" data-act="expense-del" data-id="${e.id}">
+        <div class="thumb">${esc((e.type || 'ع').slice(0, 1))}</div>
+        <div class="main"><div class="t">${esc(e.note || e.type)}</div><div class="s">${fmtDate(e.spent_at)} • ${esc(e.type)}</div></div>
+        <div class="end"><div class="amt num" style="color:var(--amber)">${nfmt(e.amount)}</div><div class="sub">${e.method === 'cash' ? 'كاش' : 'تحويل'}</div></div>
+      </button>`).join('')}</div>`
+      : `<div class="card"><div class="empty"><div class="ic">${ICON.wallet}</div><h3>مفيش مصروفات في الفترة دي</h3></div></div>`}
+    <p class="tiny muted" style="margin-top:10px">اضغط على أي مصروف عشان تحذفه.</p>
+  `;
+  return { title: 'المصروفات', html, action: { act: 'expense-new', icon: ICON.plus }, back: true };
+}
+
+function expenseSheet() {
+  openSheet('مصروف جديد', `
+    <form data-form="expense">
+      <label class="field"><span>النوع</span>
+        <select name="type">${EXP_TYPES.map((t) => `<option>${t}</option>`).join('')}</select>
+      </label>
+      <label class="field"><span>البيان</span><input name="note" placeholder="مثال: أكياس تغليف"></label>
+      <div class="grid-2">
+        <label class="field"><span>المبلغ</span><input name="amount" type="number" step="0.01" inputmode="decimal" required></label>
+        <label class="field"><span>التاريخ</span><input name="spent_at" type="date" value="${new Date().toISOString().slice(0, 10)}"></label>
+      </div>
+      <label class="field"><span>طريقة الدفع</span>
+        <select name="method"><option value="cash">كاش</option><option value="transfer">تحويل</option></select>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">حفظ المصروف</button>
+    </form>
+  `);
+}
+
+function purchaseDiscountSheet(supplierId) {
+  const s = (DB.data.suppliers || []).find((x) => x.id === supplierId);
+  if (!s) return;
+  openSheet('خصم على مشتريات — ' + s.name, `
+    <form data-form="purchase-discount">
+      <input type="hidden" name="supplier_id" value="${s.id}">
+      <input type="hidden" name="supplier_name" value="${esc(s.name)}">
+      <div class="grid-2">
+        <label class="field"><span>قيمة الخصم</span><input name="amount" type="number" step="0.01" inputmode="decimal" required></label>
+        <label class="field"><span>السبب</span><input name="reason" placeholder="خصم مورد"></label>
+      </div>
+      <p class="tiny muted" style="margin-bottom:10px">الخصم بيقلل إجمالي المشتريات والمستحق للمورد، وبيظهر في كشف حسابه.</p>
+      <button class="btn btn-primary btn-block" type="submit">تسجيل الخصم</button>
     </form>
   `);
 }
