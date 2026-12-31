@@ -148,9 +148,11 @@ function routeInner() {
     top.dataset.act = out.action.act;
     top.dataset.id = out.action.id || '';
   } else { top.hidden = true; top.dataset.act = ''; }
+  const keepScroll = window.__lastPath === path;
+  window.__lastPath = path;
   $('#view').innerHTML = out.html;
   buildNav();
-  window.scrollTo(0, 0);
+  if (!keepScroll) window.scrollTo(0, 0);
   if (out.after) out.after();
 }
 
