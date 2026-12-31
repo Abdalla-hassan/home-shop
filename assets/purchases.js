@@ -124,9 +124,15 @@ function viewPurchaseNew() {
           if (isQty) c.qty = roundQty(el.value);
           else c.unit_cost = Math.round((Number(el.value) || 0) * 100) / 100;
           const sum = document.querySelector('#psum-' + el.dataset.id);
-          if (sum) sum.textContent = `${nfmt(c.qty)}${c.unit ? ' ' + c.unit : ''} × ${money(c.unit_cost)} = ${money(c.qty * c.unit_cost)}`;
+          if (sum) sum.textContent = `${nfmt(c.qty)}${c.unit ? ' ' + c.unit : ''} × ${money(c.unit_cost)}`;
+          const amt = document.querySelector('#pamt-' + el.dataset.id);
+          if (amt) amt.textContent = money(c.qty * c.unit_cost);
           const tot = document.querySelector('#p-total');
           if (tot) tot.textContent = money(purchaseTotals().total);
+          const tot2 = document.querySelector('#p-total2');
+          if (tot2) tot2.textContent = money(purchaseTotals().total);
+          const sub = document.querySelector('#p-sub');
+          if (sub) sub.textContent = money(purchaseTotals().subtotal);
         });
       }
       if (d) d.addEventListener('input', () => { S_PUR.meta.discount = Number(d.value) || 0; $('#p-total').textContent = money(purchaseTotals().total); const box = $('#pur-cart'); if (box) box.innerHTML = purCartHtml(); });
@@ -140,36 +146,56 @@ function purCartHtml() {
   const t = purchaseTotals();
   return `
     ${S_PUR.cart.map((c) => `
-      <div class="row" style="padding-inline:0">
-        <div class="main">
+      <div style="padding:10px 0;border-bottom:1px solid var(--line)">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
           <div class="t">${esc(c.name)}</div>
-          <div class="s"><span id="psum-${c.product_id}">${nfmt(c.qty)}${c.unit ? ' ' + esc(c.unit) : ''} × ${money(c.unit_cost)} = ${money(c.qty * c.unit_cost)}</span></div>
+          <div class="amt num" id="pamt-${c.product_id}">${money(c.qty * c.unit_cost)}</div>
         </div>
-        <div class="end" style="display:flex;align-items:center;gap:6px">
+        <div class="s tiny muted" id="psum-${c.product_id}">${nfmt(c.qty)}${c.unit ? ' ' + esc(c.unit) : ''} × ${money(c.unit_cost)}</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:8px">
+          <span class="tiny muted">سعر الشراء</span>
           <input class="pur-price" data-id="${c.product_id}" type="number" step="0.01" inputmode="decimal" value="${Math.round(Number(c.unit_cost) * 100) / 100}"
-                 style="width:74px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
-          <button class="icon-btn" style="width:30px;height:30px" data-act="pur-dec" data-id="${c.product_id}">−</button>
+                 style="width:76px;height:34px;text-align:center;border:1px solid var(--line);border-radius:8px">
+          <span class="tiny muted" style="margin-inline-start:6px">الكمية</span>
+          <button class="icon-btn" style="width:32px;height:32px" data-act="pur-dec" data-id="${c.product_id}">−</button>
           <input class="pur-qty" data-id="${c.product_id}" type="number" step="${qtyStep(c.unit)}" min="0.01" inputmode="decimal" value="${roundQty(c.qty)}"
-                 style="width:66px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
-          <button class="icon-btn" style="width:30px;height:30px" data-act="pur-inc" data-id="${c.product_id}">+</button>
+                 style="width:68px;height:34px;text-align:center;border:1px solid var(--line);border-radius:8px">
+          <button class="icon-btn" style="width:32px;height:32px" data-act="pur-inc" data-id="${c.product_id}">+</button>
         </div>
       </div>`).join('')}
-    <div class="totals" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px">
-      <div class="line"><span>المجموع</span><b class="num">${money(t.subtotal)}</b></div>
+    <div class="totals" style="margin-top:8px">
+      <div class="line"><span>المجموع</span><b class="num" id="p-sub">${money(t.subtotal)}</b></div>
       ${Number(S_PUR.meta.discount) ? `<div class="line"><span>خصم</span><b class="num">− ${money(S_PUR.meta.discount)}</b></div>` : ''}
-      <div class="line grand"><span>الإجمالي</span><b class="num">${money(t.total)}</b></div>
+      <div class="line grand"><span>الإجمالي</span><b class="num" id="p-total2">${money(t.total)}</b></div>
     </div>`;
 }
 
 function supplierPicker() {
   const list = DB.data.suppliers || [];
   openSheet('اختر المورد', `
+    <button class="btn btn-block" style="margin-bottom:12px" data-act="supplier-new">${ICON.plus} مورد جديد</button>
     <div class="list">
       ${list.map((s) => `<button class="row" data-act="pick-sup" data-id="${s.id}">
         <div class="thumb">${esc(s.name.slice(0, 1))}</div>
-        <div class="main"><div class="t">${esc(s.name)}</div><div class="s">${esc(s.items || '')}</div></div>
-      </button>`).join('')}
+        <div class="main"><div class="t">${esc(s.name)}</div><div class="s">${esc(s.phone || s.items || 'مورد')}</div></div>
+      </button>`).join('') || '<div class="row"><div class="main muted">مفيش موردين — ضيف مورد جديد</div></div>'}
     </div>
+  `);
+}
+
+function supplierSheet(id) {
+  const s = id ? (DB.data.suppliers || []).find((x) => x.id === id) : null;
+  openSheet(s ? ('تعديل مورد — ' + s.name) : 'مورد جديد', `
+    <form data-form="supplier">
+      <input type="hidden" name="id" value="${s ? s.id : ''}">
+      <label class="field"><span>اسم المورد</span><input name="name" value="${s ? esc(s.name) : ''}" required autofocus></label>
+      <div class="grid-2">
+        <label class="field"><span>التليفون</span><input name="phone" inputmode="tel" value="${s ? esc(s.phone || '') : ''}"></label>
+        <label class="field"><span>بيتعامل في</span><input name="items" value="${s ? esc(s.items || '') : ''}" placeholder="شيكولاتة / مستلزمات"></label>
+      </div>
+      <label class="field"><span>ملاحظات</span><input name="notes" value="${s ? esc(s.notes || '') : ''}"></label>
+      <button class="btn btn-primary btn-block" type="submit">${s ? 'حفظ التعديل' : 'إضافة المورد'}</button>
+    </form>
   `);
 }
 
