@@ -1,0 +1,268 @@
+/* ===================================================================
+   العملاء + التقرير + ربط الأحداث + التشغيل
+   =================================================================== */
+
+function customerStats(c) {
+  const os = DB.data.orders.filter((o) => o.customer_id === c.id && o.status !== 'canceled');
+  return { count: os.length, total: os.reduce((a, o) => a + Number(o.total), 0) };
+}
+
+function viewCustomers() {
+  const list = DB.data.customers.slice().sort((a, b) => customerStats(b).total - customerStats(a).total);
+  const html = `
+    ${list.length ? `<div class="list">${list.map((c) => {
+      const s = customerStats(c);
+      return `<button class="row" data-act="customer-open" data-id="${c.id}">
+        <div class="thumb">${esc(c.name.slice(0, 1))}</div>
+        <div class="main"><div class="t">${esc(c.name)}</div><div class="s">${esc(c.phone || 'بدون رقم')} • ${s.count} طلب</div></div>
+        <div class="end"><div class="amt num">${money0(s.total)}</div><div class="sub">إجمالي المشتريات</div></div>
+      </button>`;
+    }).join('')}</div>`
+      : `<div class="card"><div class="empty"><div class="ic">${ICON.users}</div><h3>مفيش عملاء لسه</h3><p>ضيف أول عميل من الزرار اللي فوق.</p></div></div>`}
+  `;
+  return { title: 'العملاء', html, action: { act: 'customer-new', icon: ICON.plus } };
+}
+
+function customerSheet(id) {
+  const c = id ? DB.data.customers.find((x) => x.id === id) : {};
+  const s = id ? customerStats(c) : null;
+  const os = id ? DB.data.orders.filter((o) => o.customer_id === id).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 5) : [];
+  openSheet(id ? c.name : 'عميل جديد', `
+    ${s ? `<div class="stats" style="margin-bottom:14px">
+      <div class="stat"><div class="k">عدد الطلبات</div><div class="v num">${s.count}</div></div>
+      <div class="stat"><div class="k">إجمالي المشتريات</div><div class="v num">${money0(s.total)}</div></div>
+    </div>` : ''}
+    <form data-form="customer">
+      <input type="hidden" name="id" value="${esc(c.id || '')}">
+      <label class="field"><span>الاسم</span><input name="name" value="${esc(c.name || '')}" required></label>
+      <label class="field"><span>الرقم</span><input name="phone" value="${esc(c.phone || '')}" inputmode="tel" dir="ltr"></label>
+      <label class="field"><span>العنوان</span><input name="address" value="${esc(c.address || '')}"></label>
+      <label class="field"><span>ملاحظات</span><textarea name="notes">${esc(c.notes || '')}</textarea></label>
+      <button class="btn btn-primary btn-block" type="submit">${id ? 'حفظ' : 'إضافة العميل'}</button>
+    </form>
+    ${os.length ? `<div class="section-head"><h2>آخر الطلبات</h2></div><div class="list">${os.map(orderRow).join('')}</div>` : ''}
+  `);
+}
+
+/* ---------------- التقرير ---------------- */
+function viewReports() {
+  const r = S.reportRange;
+  const st = statsFor(r);
+  const live = DB.data.orders.filter((o) => o.status !== 'canceled' && inRange(o.order_date, r));
+  const cost = live.reduce((a, o) => a + items(o.id).reduce((b, i) => b + Number(i.cost_price) * Number(i.qty), 0), 0);
+
+  // أعلى الأصناف
+  const byProd = {};
+  live.forEach((o) => items(o.id).forEach((i) => {
+    const k = i.product_id || i.name;
+    byProd[k] = byProd[k] || { name: i.name, qty: 0, sales: 0, profit: 0 };
+    byProd[k].qty += Number(i.qty);
+    byProd[k].sales += Number(i.qty) * Number(i.unit_price);
+    byProd[k].profit += Number(i.qty) * (Number(i.unit_price) - Number(i.cost_price));
+  }));
+  const top = Object.values(byProd).sort((a, b) => b.sales - a.sales).slice(0, 5);
+  const maxSale = top.length ? top[0].sales : 1;
+
+  // آخر ٧ أيام
+  const days = [];
+  for (let k = 6; k >= 0; k--) {
+    const d = new Date(); d.setDate(d.getDate() - k);
+    const iso = new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    const total = DB.data.orders.filter((o) => o.status !== 'canceled' && o.order_date === iso).reduce((a, o) => a + Number(o.total), 0);
+    days.push({ iso, label: DAYS[d.getDay()].replace('ال', '').slice(0, 3), total });
+  }
+  const maxDay = Math.max(1, ...days.map((d) => d.total));
+
+  const ranges = [['today', 'النهاردة'], ['week', '٧ أيام'], ['month', 'الشهر'], ['all', 'الكل']];
+  const html = `
+    <div class="segmented">${ranges.map(([k, l]) => `<button class="chip ${r === k ? 'active' : ''}" data-act="report-range" data-id="${k}">${l}</button>`).join('')}</div>
+
+    <div class="stats">
+      <div class="stat hero">
+        <div class="k">المبيعات</div>
+        <div class="v num">${money0(st.sales)} <small>${esc(BIZ.currency)}</small></div>
+        <div class="foot">${st.count} طلب • ${st.items_count} قطعة</div>
+      </div>
+      <div class="stat"><div class="k">الربح</div><div class="v num" style="color:var(--green)">${money0(st.profit)}</div><div class="foot">هامش ${st.sales ? Math.round(st.profit / st.sales * 100) : 0}٪</div></div>
+      <div class="stat"><div class="k">تكلفة البضاعة</div><div class="v num">${money0(cost)}</div><div class="foot">اللي اتصرف على البيع</div></div>
+      <div class="stat"><div class="k">متوسط الفاتورة</div><div class="v num">${money0(st.avg)}</div><div class="foot">${esc(BIZ.currency)} للطلب</div></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <h3 style="font-size:14px">آخر ٧ أيام</h3>
+        <span class="tiny muted">الأعلى ${money0(maxDay)} ${esc(BIZ.currency)}</span>
+      </div>
+      <div class="bars">
+        ${days.map((d) => `<div class="b">
+          <i class="${d.total === maxDay && d.total > 0 ? 'hi' : ''}" style="height:${Math.max(3, Math.round(d.total / maxDay * 96))}%"></i>
+          <span>${esc(d.label)}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:14px;margin-bottom:8px">أعلى الأصناف</h3>
+      ${top.length ? top.map((p, i) => `
+        <div class="rank">
+          <span class="n">${i + 1}</span>
+          <span class="t">${esc(p.name)}</span>
+          <span class="bar"><i style="width:${Math.round(p.sales / maxSale * 100)}%"></i></span>
+          <span class="num tiny" style="font-weight:700">${money0(p.sales)}</span>
+        </div>`).join('')
+        : '<p class="tiny muted">مفيش مبيعات في الفترة دي.</p>'}
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:14px;margin-bottom:6px">ملخص</h3>
+      <div class="totals">
+        <div class="line"><span>طلبات اتسلمت</span><b class="num">${live.filter((o) => o.status === 'delivered').length}</b></div>
+        <div class="line"><span>طلبات مفتوحة</span><b class="num">${live.filter((o) => o.status !== 'delivered').length}</b></div>
+        <div class="line"><span>إجمالي التحصيل</span><b class="num">${money(live.reduce((a, o) => a + Number(o.paid || 0), 0))}</b></div>
+      </div>
+    </div>
+  `;
+  return { title: 'التقرير', html };
+}
+
+/* ---------------- الأحداث ---------------- */
+document.addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  const id = el.dataset.id;
+
+  switch (act) {
+    case 'go': go(el.dataset.href); break;
+    case 'product-new': productSheet(null); break;
+    case 'product-edit': productSheet(id); break;
+    case 'product-del':
+      if (confirm('تحذف الصنف نهائي؟')) { await DB.deleteProduct(id); closeSheet(); route(); toast('اتحذف'); }
+      break;
+    case 'add-stock': stockSheet(id); break;
+    case 'customer-new': customerSheet(null); break;
+    case 'customer-open': customerSheet(id); break;
+    case 'pick-customer': customerPicker(); break;
+    case 'pick-cust': S.customerId = id; closeSheet(); route(); break;
+    case 'orders-filter': S.orderFilter = id; route(); break;
+    case 'report-range': S.reportRange = id; route(); break;
+    case 'order-open': go('#/order/' + id); break;
+    case 'order-new': S.cart = []; S.customerId = null; go('#/order/new'); break;
+    case 'invoice': go('#/invoice/' + id); break;
+    case 'print': window.print(); break;
+    case 'cart-add': {
+      const p = DB.data.products.find((x) => x.id === id);
+      if (p) S.cart.push({ product_id: p.id, name: p.name, unit: p.unit, qty: 1, unit_price: Number(p.sale_price), cost_price: Number(p.cost_price) });
+      route(); break;
+    }
+    case 'cart-inc': {
+      const c = S.cart.find((x) => x.product_id === id);
+      if (c) c.qty += 1;
+      route(); break;
+    }
+    case 'cart-dec': {
+      const i = S.cart.findIndex((x) => x.product_id === id);
+      if (i >= 0) { S.cart[i].qty -= 1; if (S.cart[i].qty <= 0) S.cart.splice(i, 1); }
+      route(); break;
+    }
+    case 'save-order': saveOrder(); break;
+    case 'set-status': await DB.setStatus(id, el.dataset.status); route(); toast('اتحدّثت الحالة'); break;
+    case 'mark-paid': {
+      const o = DB.data.orders.find((x) => x.id === id);
+      if (o) { await DB.setPaid(id, Number(o.total)); route(); toast('اتسجل التحصيل ✓'); }
+      break;
+    }
+    case 'order-del':
+      if (confirm('تحذف الطلب؟')) { await DB.deleteOrder(id); go('#/orders'); toast('اتحذف'); }
+      break;
+    case 'signout':
+      if (DB.mode === 'cloud') { await DB.signOut(); location.reload(); }
+      else if (confirm('ترجّع البيانات التجريبية لأصلها؟')) { DB.reset(); route(); toast('اتصفّرت'); }
+      break;
+  }
+});
+
+document.addEventListener('submit', async (e) => {
+  const form = e.target.closest('form[data-form]');
+  if (!form) return;
+  e.preventDefault();
+  const f = new FormData(form);
+  const kind = form.dataset.form;
+
+  try {
+    if (kind === 'product') {
+      const p = {
+        id: f.get('id') || null,
+        name: f.get('name').trim(),
+        category: f.get('category').trim(),
+        unit: f.get('unit').trim(),
+        cost_price: Number(f.get('cost_price')) || 0,
+        sale_price: Number(f.get('sale_price')) || 0,
+        stock_qty: Number(f.get('stock_qty')) || 0,
+        low_stock_at: Number(f.get('low_stock_at')) || 0,
+        expiry_date: f.get('expiry_date') || null,
+        is_active: true
+      };
+      if (!p.id) delete p.id;
+      await DB.saveProduct(p);
+      closeSheet(); route(); toast('اتحفظ ✓');
+    }
+    if (kind === 'stock') {
+      await DB.addStock(f.get('product_id'), Number(f.get('qty')) || 0, Number(f.get('unit_cost')) || 0, f.get('note') || '');
+      closeSheet(); route(); toast('اتضاف للمخزون ✓');
+    }
+    if (kind === 'customer') {
+      const c = { id: f.get('id') || null, name: f.get('name').trim(), phone: f.get('phone').trim(), address: f.get('address').trim(), notes: f.get('notes').trim() };
+      if (!c.id) delete c.id;
+      await DB.saveCustomer(c);
+      closeSheet(); route(); toast('اتحفظ ✓');
+    }
+  } catch (err) {
+    console.error(err);
+    toast('حصلت مشكلة: ' + (err.message || '').slice(0, 40));
+  }
+});
+
+$('#sheet-close').addEventListener('click', closeSheet);
+$('#sheet-backdrop').addEventListener('click', closeSheet);
+$('#back-btn').addEventListener('click', () => {
+  if (history.length > 1) history.back(); else go('#/');
+});
+$('#top-action').addEventListener('click', () => {});
+
+/* ---------------- التشغيل ---------------- */
+async function start() {
+  $('#login').hidden = true;
+  $('#shell').hidden = false;
+  route();
+  window.addEventListener('hashchange', route);
+}
+
+async function boot() {
+  try {
+    await DB.init();
+  } catch (e) {
+    console.error(e);
+  }
+  if (!DB.hasSession()) {
+    $('#login').hidden = false;
+    $('#shell').hidden = true;
+    $('#login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const err = $('#login-err');
+      err.hidden = true;
+      try {
+        await DB.signIn(f.get('email').trim(), f.get('password'));
+        start();
+      } catch (ex) {
+        err.textContent = 'الدخول مش ناجح. راجع البريد وكلمة السر.';
+        err.hidden = false;
+      }
+    });
+    return;
+  }
+  start();
+}
+
+boot();
