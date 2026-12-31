@@ -34,8 +34,16 @@ const STATUS = {
   new: { label: 'جديد', cls: 'new' },
   confirmed: { label: 'مؤكد', cls: 'confirmed' },
   delivered: { label: 'تم التسليم', cls: 'delivered' },
+  reserved: { label: 'محجوز', cls: 'confirmed' },
   canceled: { label: 'ملغي', cls: 'canceled' }
 };
+const isReserved = (o) => !!o && o.status === 'reserved';
+const isSale = (o) => !!o && o.status !== 'canceled' && o.status !== 'reserved';
+function reservedQty(productId) {
+  return (DB.data.orders || []).filter((o) => o.status === 'reserved')
+    .reduce((a, o) => a + (DB.data.order_items || []).filter((i) => i.order_id === o.id && i.product_id === productId)
+      .reduce((b, i) => b + Number(i.qty), 0), 0);
+}
 
 const ICON = {
   home: '<svg viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',
@@ -184,7 +192,7 @@ function expensesIn(range) {
   return (DB.data.expenses || []).filter((e) => inRange(e.spent_at, range)).reduce((a, e) => a + Number(e.amount), 0);
 }
 function discountsIn(range) {
-  return DB.data.orders.filter((o) => o.status !== 'canceled' && inRange(o.order_date, range)).reduce((a, o) => a + Number(o.discount || 0), 0);
+  return DB.data.orders.filter((o) => isSale(o) && inRange(o.order_date, range)).reduce((a, o) => a + Number(o.discount || 0), 0);
 }
 function inRange(iso, range) {
   const d = new Date(iso + 'T00:00:00');
@@ -196,7 +204,7 @@ function inRange(iso, range) {
   return true;
 }
 function statsFor(range) {
-  const live = DB.data.orders.filter((o) => o.status !== 'canceled' && inRange(o.order_date, range));
+  const live = DB.data.orders.filter((o) => isSale(o) && inRange(o.order_date, range));
   const sales = live.reduce((a, o) => a + Number(o.total), 0);
   const gross = live.reduce((a, o) => a + orderProfit(o), 0);
   const cogs = live.reduce((a, o) => a + orderCost(o), 0);
@@ -214,7 +222,7 @@ function viewHome() {
   const m = statsFor('month');
   const open = DB.data.orders.filter((o) => o.status === 'new' || o.status === 'confirmed');
   const low = lowStock();
-  const due = DB.data.orders.filter((o) => o.status !== 'canceled').reduce((a, o) => a + (Number(o.total) - Number(o.paid || 0)), 0);
+  const due = DB.data.orders.filter((o) => isSale(o)).reduce((a, o) => a + (Number(o.total) - Number(o.paid || 0)), 0);
   const dueSup = (DB.data.suppliers || []).reduce((a, x) => a + Math.max(0, Number(x.total_purchases || 0) - Number(x.paid || 0)), 0);
   const recent = DB.data.orders.slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 5);
   const now = new Date();
@@ -245,12 +253,17 @@ function viewHome() {
       <div class="stat">
         <div class="k">مستحق على العملاء</div>
         <div class="v num" style="color:${due > 0 ? 'var(--red)' : 'inherit'}">${money0(due)}</div>
-        <div class="foot">${DB.data.orders.filter((o) => o.status !== 'canceled' && Number(o.total) > Number(o.paid || 0)).length} طلب آجل</div>
+        <div class="foot">${DB.data.orders.filter((o) => isSale(o) && Number(o.total) > Number(o.paid || 0)).length} طلب آجل</div>
       </div>
       <div class="stat">
         <div class="k">مستحق للموردين</div>
         <div class="v num" style="color:${dueSup > 0 ? 'var(--red)' : 'inherit'}">${money0(dueSup)}</div>
         <div class="foot">اللي عليه للموردين</div>
+      </div>
+      <div class="stat">
+        <div class="k">حجوزات</div>
+        <div class="v num">${DB.data.orders.filter((o) => o.status === 'reserved').length}</div>
+        <div class="foot">${money0(DB.data.orders.filter((o) => o.status === 'reserved').reduce((a, o) => a + Number(o.total), 0))} ${esc(BIZ.currency)} محجوزة</div>
       </div>
       <div class="stat">
         <div class="k">أصناف محتاجة طلب</div>
