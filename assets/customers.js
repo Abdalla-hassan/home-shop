@@ -165,6 +165,21 @@ document.addEventListener('click', async (e) => {
     case 'sale-return': saleReturnSheet(id); break;
     case 'purchase-return': purchaseReturnSheet(id); break;
     case 'expense-new': expenseSheet(); break;
+    case 'pur-new': S_PUR.cart = []; S_PUR.supplierId = null; go('#/purchase/new'); break;
+    case 'pick-supplier': supplierPicker(); break;
+    case 'pick-sup': S_PUR.supplierId = id; closeSheet(); route(); break;
+    case 'pur-filter': S_PUR.filter = id; route(); break;
+    case 'pur-open': go('#/purchase/' + id); break;
+    case 'pur-pay': S_PUR.meta.payment = id; route(); break;
+    case 'pur-add': {
+      const pr = DB.data.products.find((x) => x.id === id);
+      if (pr) S_PUR.cart.push({ product_id: pr.id, name: pr.name, qty: 1, unit_cost: Number(pr.cost_price) || 0 });
+      route(); break;
+    }
+    case 'pur-inc': { const c = S_PUR.cart.find((x) => x.product_id === id); if (c) c.qty += 1; route(); break; }
+    case 'pur-dec': { const i = S_PUR.cart.findIndex((x) => x.product_id === id); if (i >= 0) { S_PUR.cart[i].qty -= 1; if (S_PUR.cart[i].qty <= 0) S_PUR.cart.splice(i, 1); } route(); break; }
+    case 'pur-save': savePurchase(); break;
+    case 'pur-return': purchaseReturnSheet(id); break;
     case 'expense-del': if (confirm('تحذف المصروف؟')) { await DB.deleteExpense(id); route(); toast('اتحذف'); } break;
     case 'exp-range': S_ACC.expRange = id; route(); break;
     case 'purchase-discount': purchaseDiscountSheet(id); break;
@@ -233,6 +248,10 @@ document.addEventListener('submit', async (e) => {
     if (kind === 'stock') {
       await DB.addStock(f.get('product_id'), Number(f.get('qty')) || 0, Number(f.get('unit_cost')) || 0, f.get('note') || '');
       closeSheet(); route(); toast('اتضاف للمخزون ✓');
+    }
+    if (kind === 'purchase-invoice-return') {
+      await DB.addPurchaseInvoiceReturn(f.get('purchase_id'), f.get('item_id'), Number(f.get('qty')) || 0, f.get('reason') || '');
+      closeSheet(); route(); toast('اتسجل المرتجع ✓');
     }
     if (kind === 'expense') {
       await DB.addExpense({ type: f.get('type'), note: f.get('note'), amount: Number(f.get('amount')) || 0, method: f.get('method'), spent_at: f.get('spent_at') });
