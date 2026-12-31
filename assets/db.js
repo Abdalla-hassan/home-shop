@@ -100,7 +100,7 @@
       note: 'فاتورة شراء 2026/12', created_at: new Date(Date.now() - 12 * 864e5).toISOString()
     });
 
-    return { products, customers, orders, order_items, movements, meta: { order_seq: seq } };
+    return { products, customers, orders, order_items, movements, suppliers: [], payments: [], returns: [], meta: { order_seq: seq } };
   }
 
   /* ---------------------------------------------------------------
@@ -168,8 +168,8 @@
     return txt ? JSON.parse(txt) : null;
   }
 
-  const TABLES = ['products', 'customers', 'orders', 'order_items', 'movements'];
-  const cache = { products: [], customers: [], orders: [], order_items: [], movements: [] };
+  const TABLES = ['products', 'customers', 'orders', 'order_items', 'movements', 'suppliers', 'payments', 'returns'];
+  const cache = { products: [], customers: [], orders: [], order_items: [], movements: [], suppliers: [], payments: [], returns: [] };
 
   async function pullAll() {
     const results = await Promise.all(TABLES.map((t) =>
@@ -333,6 +333,107 @@
         p.stock_qty = Number(p.stock_qty) + Number(qty);
         if (unitCost) p.cost_price = unitCost;
         d.movements.unshift({ id: uid(), product_id: p.id, kind: 'in', qty: Number(qty), unit_cost: unitCost || p.cost_price, note: note || '', created_at: new Date().toISOString() });
+        localSave();
+      }
+    },
+
+    async addSalesReturn(orderId, itemId, qty, reason) {
+      const d = this.data;
+      const o = d.orders.find((x) => x.id === orderId);
+      const it = d.order_items.find((x) => x.id === itemId);
+      if (!o || !it) return;
+      qty = Math.min(Number(qty) || 0, Number(it.qty));
+      if (qty <= 0) return;
+      const amount = qty * Number(it.unit_price);
+      const row = { id: uid(), kind: 'sale', order_id: orderId, product_id: it.product_id, product_name: it.name, qty, unit_price: Number(it.unit_price), amount, reason: reason || '', created_at: new Date().toISOString() };
+      const newTotal = Math.max(0, Number(o.total) - amount);
+      const newPaid = Math.min(Number(o.paid || 0), newTotal);
+      if (CLOUD) {
+        await rest('/returns', { method: 'POST', body: row });
+        await rest('/order_items?id=eq.' + it.id, { method: 'PATCH', body: { qty: Number(it.qty) - qty } });
+        await rest('/orders?id=eq.' + orderId, { method: 'PATCH', body: { subtotal: Math.max(0, Number(o.subtotal) - amount), total: newTotal, paid: newPaid } });
+        const p = d.products.find((x) => x.id === it.product_id);
+        if (p) await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: Number(p.stock_qty) + qty } });
+        await rest('/movements', { method: 'POST', body: { id: uid(), product_id: it.product_id, kind: 'in', qty, unit_cost: Number(it.cost_price), note: 'مرتجع مبيعات — طلب ' + o.order_no + (reason ? ' — ' + reason : ''), created_at: new Date().toISOString() } });
+        await pullAll();
+      } else {
+        d.returns.unshift(row);
+        it.qty = Number(it.qty) - qty;
+        o.subtotal = Math.max(0, Number(o.subtotal) - amount);
+        o.total = newTotal; o.paid = newPaid;
+        const p = d.products.find((x) => x.id === it.product_id);
+        if (p) p.stock_qty = Number(p.stock_qty) + qty;
+        d.movements.unshift({ id: uid(), product_id: it.product_id, kind: 'in', qty, unit_cost: Number(it.cost_price), note: 'مرتجع مبيعات — طلب ' + o.order_no + (reason ? ' — ' + reason : ''), created_at: new Date().toISOString() });
+        localSave();
+      }
+    },
+
+    async addPurchaseReturn(supplierId, supplierName, productId, qty, reason) {
+      const d = this.data;
+      const p = d.products.find((x) => x.id === productId);
+      if (!p) return;
+      qty = Math.min(Number(qty) || 0, Number(p.stock_qty));
+      if (qty <= 0) return;
+      const amount = qty * Number(p.cost_price);
+      const row = { id: uid(), kind: 'purchase', supplier_id: supplierId, supplier_name: supplierName || '', product_id: productId, product_name: p.name, qty, unit_price: Number(p.cost_price), amount, reason: reason || '', created_at: new Date().toISOString() };
+      if (CLOUD) {
+        await rest('/returns', { method: 'POST', body: row });
+        await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: Number(p.stock_qty) - qty } });
+        const sup = (d.suppliers || []).find((x) => x.id === supplierId);
+        if (sup) await rest('/suppliers?id=eq.' + sup.id, { method: 'PATCH', body: { total_purchases: Math.max(0, Number(sup.total_purchases) - amount) } });
+        await rest('/movements', { method: 'POST', body: { id: uid(), product_id: p.id, kind: 'out', qty, unit_cost: Number(p.cost_price), note: 'مرتجع مشتريات — ' + (supplierName || '') + (reason ? ' — ' + reason : ''), created_at: new Date().toISOString() } });
+        await pullAll();
+      } else {
+        d.returns.unshift(row);
+        p.stock_qty = Number(p.stock_qty) - qty;
+        const sup = (d.suppliers || []).find((x) => x.id === supplierId);
+        if (sup) sup.total_purchases = Math.max(0, Number(sup.total_purchases) - amount);
+        d.movements.unshift({ id: uid(), product_id: p.id, kind: 'out', qty, unit_cost: Number(p.cost_price), note: 'مرتجع مشتريات — ' + (supplierName || '') + (reason ? ' — ' + reason : ''), created_at: new Date().toISOString() });
+        localSave();
+      }
+    },
+
+    async addPayment(partyType, partyId, partyName, amount, note) {
+      amount = Number(amount) || 0;
+      if (!amount) return;
+      const d = this.data;
+      const row = { id: uid(), party_type: partyType, party_id: partyId, party_name: partyName || '', amount, method: 'cash', note: note || '', created_at: new Date().toISOString() };
+      if (CLOUD) {
+        await rest('/payments', { method: 'POST', body: row });
+        if (partyType === 'customer') {
+          let left = amount;
+          const open = d.orders.filter((o) => o.customer_id === partyId && o.status !== 'canceled' && Number(o.total) > Number(o.paid || 0))
+            .sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
+          for (const o of open) {
+            if (left <= 0) break;
+            const due = Number(o.total) - Number(o.paid || 0);
+            const pay = Math.min(left, due);
+            await rest('/orders?id=eq.' + o.id, { method: 'PATCH', body: { paid: Number(o.paid || 0) + pay } });
+            left -= pay;
+          }
+        } else {
+          const sup = (d.suppliers || []).find((x) => x.id === partyId);
+          if (sup) await rest('/suppliers?id=eq.' + sup.id, { method: 'PATCH', body: { paid: Number(sup.paid || 0) + amount } });
+        }
+        await pullAll();
+      } else {
+        d.payments = d.payments || [];
+        d.payments.unshift(row);
+        if (partyType === 'customer') {
+          let left = amount;
+          d.orders.filter((o) => o.customer_id === partyId && o.status !== 'canceled' && Number(o.total) > Number(o.paid || 0))
+            .sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''))
+            .forEach((o) => {
+              if (left <= 0) return;
+              const due = Number(o.total) - Number(o.paid || 0);
+              const pay = Math.min(left, due);
+              o.paid = Number(o.paid || 0) + pay;
+              left -= pay;
+            });
+        } else {
+          const sup = (d.suppliers || []).find((x) => x.id === partyId);
+          if (sup) sup.paid = Number(sup.paid || 0) + amount;
+        }
         localSave();
       }
     },
