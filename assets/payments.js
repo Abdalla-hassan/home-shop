@@ -65,8 +65,8 @@ function viewAccounts() {
               <div class="s">مشتريات ${nfmt(total)} • مدفوع ${nfmt(paid)}</div>
             </div>
             <div class="end">
-              <div class="amt num" style="color:${due > 0 ? 'var(--red)' : 'var(--green)'}">${nfmt(due)}</div>
-              <div class="sub">${due > 0 ? 'عليه' : 'مسدد'}</div>
+              <div class="amt num" style="color:${due > 0 ? 'var(--red)' : 'var(--green)'}">${nfmt(Math.abs(due))}</div>
+              <div class="sub">${due > 0 ? 'عليه' : (due < 0 ? 'له عندنا' : 'مسدد')}</div>
             </div>
           </button>`).join('')}</div>`
         : `<div class="card"><div class="empty"><div class="ic">${ICON.wallet}</div><h3>مفيش موردين</h3></div></div>`)}
@@ -127,7 +127,7 @@ function supplierStatement(id) {
     <div class="stats" style="margin-bottom:14px">
       <div class="stat"><div class="k">إجمالي المشتريات</div><div class="v num">${money0(total)}</div></div>
       <div class="stat"><div class="k">المدفوع</div><div class="v num" style="color:var(--green)">${money0(paid)}</div></div>
-      <div class="stat" style="grid-column:1/-1"><div class="k">المتبقي عليه</div><div class="v num" style="color:${total - paid > 0 ? 'var(--red)' : 'inherit'}">${money0(total - paid)}</div></div>
+      <div class="stat" style="grid-column:1/-1"><div class="k">${total - paid >= 0 ? 'المتبقي عليه' : 'رصيد له عندنا'}</div><div class="v num" style="color:${total - paid > 0 ? 'var(--red)' : 'var(--green)'}">${money0(Math.abs(total - paid))}</div></div>
     </div>
 
     <form data-form="pay-supplier">
