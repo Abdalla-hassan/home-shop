@@ -131,7 +131,14 @@ async function renderBackupList() {
     box.innerHTML = `<div class="empty" style="padding:16px"><p>لسه مفيش نسخ على السيرفر.</p></div>`;
     return;
   }
-  box.innerHTML = rows.map((b) => {
+  const last = rows[0];
+  const lastLine = last ? (() => {
+    const days = Math.floor((Date.now() - new Date(last.created_at).getTime()) / 86400000);
+    const bad = days >= 2;
+    return `<div class="card" style="margin-bottom:10px"><div class="tiny muted">آخر نسخة ناجحة</div>
+      <div style="font-size:16px;font-weight:700;color:${bad ? 'var(--red)' : 'var(--green)'}">${fmtDate(String(last.created_at).slice(0, 10))}${bad ? ' — متأخرة، اتأكد من النسخ' : ' — تمام'}</div></div>`;
+  })() : '';
+  box.innerHTML = lastLine + rows.map((b) => {
     const c = b.row_counts || {};
     const total = Object.values(c).reduce((a, n) => a + Number(n || 0), 0);
     return `<div class="row">
@@ -182,7 +189,7 @@ function viewBackup() {
 
     <div class="section-head"><h2>نسخ محفوظة على السيرفر</h2></div>
     <div class="card">
-      <p class="tiny muted" style="margin-bottom:10px">نسخة تلقائية كل أسبوع (الأحد 3 صباحاً) + تقدر تعمل نسخة يدوية دلوقتي. محفوظة في قاعدة البيانات نفسها، مش في أي مكان عام.</p>
+      <p class="tiny muted" style="margin-bottom:10px">نسخة تلقائية كل يوم الساعة 3 صباحاً في بَكِت خاص (مش عام)، وبنحتفظ بآخر 30 يوم. وتقدر تعمل نسخة يدوية دلوقتي.</p>
       <button class="btn btn-block" data-act="backup-server">اعمل نسخة على السيرفر دلوقتي</button>
     </div>
     <div class="list" id="backup-list"><div class="empty" style="padding:16px"><p>بيتم التحميل…</p></div></div>
