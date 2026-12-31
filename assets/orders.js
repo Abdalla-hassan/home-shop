@@ -429,6 +429,18 @@ async function saveOrder() {
 }
 
 
+function reserveCancelSheet(orderId) {
+  const o = DB.data.orders.find((x) => x.id === orderId);
+  if (!o) return;
+  openSheet('إلغاء حجز — طلب #' + o.order_no, `
+    <div class="card" style="margin-bottom:12px">
+      <p class="tiny muted">هيتلغى الحجز والكمية المحجوزة هتتحرر. الحجز مش محسوب مبيعات فمفيش أثر على الأرقام.</p>
+      <div class="totals" style="margin-top:8px"><div class="line grand"><span>إجمالي الحجز</span><b class="num">${money(o.total)}</b></div></div>
+    </div>
+    <button class="btn btn-primary btn-block" data-act="reserve-cancel-do" data-id="${o.id}" style="background:var(--red);border-color:var(--red)">إلغاء الحجز</button>
+  `);
+}
+
 function reserveConvertSheet(orderId) {
   const o = DB.data.orders.find((x) => x.id === orderId);
   if (!o) return;
