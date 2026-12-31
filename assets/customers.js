@@ -82,7 +82,7 @@ function viewReports() {
 
     <div class="stats">
       <div class="stat hero">
-        <div class="k">المبيعات</div>
+        <div class="k">صافي المبيعات</div>
         <div class="v num">${money0(st.sales)} <small>${esc(BIZ.currency)}</small></div>
         <div class="foot">${st.count} طلب • ${st.items_count} قطعة</div>
       </div>
@@ -124,6 +124,7 @@ function viewReports() {
         <div class="line"><span>إجمالي التحصيل</span><b class="num">${money(live.reduce((a, o) => a + Number(o.paid || 0), 0))}</b></div>
         <div class="line"><span>مستحق على العملاء (آجل)</span><b class="num" style="color:var(--red)">${money(live.reduce((a, o) => a + (Number(o.total) - Number(o.paid || 0)), 0))}</b></div>
         <div class="line"><span>مستحق للموردين</span><b class="num" style="color:var(--red)">${money((DB.data.suppliers || []).reduce((a, x) => a + Math.max(0, Number(x.total_purchases || 0) - Number(x.paid || 0)), 0))}</b></div>
+        <div class="line"><span>مرتجعات في الفترة</span><b class="num" style="color:var(--amber)">${money((DB.data.returns || []).filter((x) => inRange(x.created_at.slice(0, 10), r)).reduce((a, x) => a + Number(x.amount), 0))}</b></div>
         <div class="line"><span>تحصيلات في الفترة</span><b class="num" style="color:var(--green)">${money((DB.data.payments || []).filter((p) => p.party_type === 'customer' && inRange(p.created_at.slice(0, 10), r)).reduce((a, p) => a + Number(p.amount), 0))}</b></div>
       </div>
     </div>
@@ -155,6 +156,8 @@ document.addEventListener('click', async (e) => {
     case 'acc-tab': S_ACC.tab = id; route(); break;
     case 'stmt-customer': customerStatement(id); break;
     case 'stmt-supplier': supplierStatement(id); break;
+    case 'sale-return': saleReturnSheet(id); break;
+    case 'purchase-return': purchaseReturnSheet(id); break;
     case 'report-range': S.reportRange = id; route(); break;
     case 'order-open': go('#/order/' + id); break;
     case 'order-new': S.cart = []; S.customerId = null; go('#/order/new'); break;
@@ -220,6 +223,14 @@ document.addEventListener('submit', async (e) => {
     if (kind === 'stock') {
       await DB.addStock(f.get('product_id'), Number(f.get('qty')) || 0, Number(f.get('unit_cost')) || 0, f.get('note') || '');
       closeSheet(); route(); toast('اتضاف للمخزون ✓');
+    }
+    if (kind === 'sale-return') {
+      await DB.addSalesReturn(f.get('order_id'), f.get('item_id'), Number(f.get('qty')) || 0, f.get('reason') || '');
+      closeSheet(); route(); toast('اتسجل المرتجع ✓');
+    }
+    if (kind === 'purchase-return') {
+      await DB.addPurchaseReturn(f.get('supplier_id'), f.get('supplier_name'), f.get('product_id'), Number(f.get('qty')) || 0, f.get('reason') || '');
+      closeSheet(); route(); toast('اتسجل مرتجع المشتريات ✓');
     }
     if (kind === 'pay-customer' || kind === 'pay-supplier') {
       const amount = Number(f.get('amount')) || 0;
