@@ -1,7 +1,7 @@
 /* ===================================================================
    المشتريات: فاتورة مشتريات، قائمة الفواتير، تفاصيلها، ومرتجع منها
    =================================================================== */
-const S_PUR = { cart: [], supplierId: null, meta: { discount: 0, payment: 'cash', notes: '' }, filter: 'all' };
+const S_PUR = { cart: [], supplierId: null, meta: { discount: 0, payment: 'cash', notes: '' }, filter: 'all', range: 'all' };
 
 function purchaseTotals() {
   const subtotal = S_PUR.cart.reduce((a, i) => a + i.qty * i.unit_cost, 0);
@@ -12,11 +12,25 @@ function purchaseTotals() {
 function viewPurchases() {
   const all = (DB.data.purchases || []).slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
   const f = S_PUR.filter;
-  const list = f === 'all' ? all : all.filter((p) => p.supplier_id === f);
+  const range = S_PUR.range || 'all';
+  const inRange = (p) => {
+    if (range === 'all') return true;
+    const d = new Date((p.purchase_date || '') + 'T00:00:00');
+    const now = new Date();
+    if (range === 'month') return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    return d.getFullYear() === prev.getFullYear() && d.getMonth() === prev.getMonth();
+  };
+  const list = all.filter((p) => inRange(p) && (f === 'all' || p.supplier_id === f));
   const suppliers = DB.data.suppliers || [];
   const sum = list.reduce((a, p) => a + Number(p.total), 0);
 
   const html = `
+    <div class="segmented">
+      <button class="chip ${range === 'all' ? 'active' : ''}" data-act="pur-range" data-id="all">كل الفترات</button>
+      <button class="chip ${range === 'month' ? 'active' : ''}" data-act="pur-range" data-id="month">الشهر الحالي</button>
+      <button class="chip ${range === 'prev' ? 'active' : ''}" data-act="pur-range" data-id="prev">الشهر اللي فات</button>
+    </div>
     <div class="segmented">
       <button class="chip ${f === 'all' ? 'active' : ''}" data-act="pur-filter" data-id="all">كل الموردين</button>
       ${suppliers.map((s) => `<button class="chip ${f === s.id ? 'active' : ''}" data-act="pur-filter" data-id="${s.id}">${esc(s.name)}</button>`).join('')}
