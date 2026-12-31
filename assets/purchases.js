@@ -112,23 +112,23 @@ function viewPurchaseNew() {
     title: editPur ? ('تعديل فاتورة مشتريات رقم ' + editPur.purchase_no) : 'فاتورة مشتريات', html, back: true,
     after() {
       const d = $('#p-discount'), n = $('#p-notes');
-      document.querySelectorAll('.pur-qty').forEach((inp) => {
-        inp.addEventListener('input', () => {
-          const c = S_PUR.cart.find((x) => x.product_id === inp.dataset.id);
+      if (!window.__purCartDelegated) {
+        window.__purCartDelegated = true;
+        document.addEventListener('input', (e) => {
+          const el = e.target;
+          const isQty = el.classList && el.classList.contains('pur-qty');
+          const isPrice = el.classList && el.classList.contains('pur-price');
+          if (!isQty && !isPrice) return;
+          const c = S_PUR.cart.find((x) => x.product_id === el.dataset.id);
           if (!c) return;
-          c.qty = roundQty(inp.value);
-          const box = $('#pur-cart'); if (box) box.innerHTML = purCartHtml();
-          const tot = $('#p-total'); if (tot) tot.textContent = money(purchaseTotals().total);
+          if (isQty) c.qty = roundQty(el.value);
+          else c.unit_cost = Math.round((Number(el.value) || 0) * 100) / 100;
+          const sum = document.querySelector('#psum-' + el.dataset.id);
+          if (sum) sum.textContent = `${nfmt(c.qty)}${c.unit ? ' ' + c.unit : ''} × ${money(c.unit_cost)} = ${money(c.qty * c.unit_cost)}`;
+          const tot = document.querySelector('#p-total');
+          if (tot) tot.textContent = money(purchaseTotals().total);
         });
-      });
-      document.querySelectorAll('.pur-price').forEach((inp) => {
-        inp.addEventListener('input', () => {
-          const c = S_PUR.cart.find((x) => x.product_id === inp.dataset.id);
-          if (c) c.unit_cost = Number(inp.value) || 0;
-          $('#p-total').textContent = money(purchaseTotals().total);
-          const box = $('#pur-cart'); if (box) box.innerHTML = purCartHtml();
-        });
-      });
+      }
       if (d) d.addEventListener('input', () => { S_PUR.meta.discount = Number(d.value) || 0; $('#p-total').textContent = money(purchaseTotals().total); const box = $('#pur-cart'); if (box) box.innerHTML = purCartHtml(); });
       if (n) n.addEventListener('input', () => { S_PUR.meta.notes = n.value; });
     }
@@ -143,7 +143,7 @@ function purCartHtml() {
       <div class="row" style="padding-inline:0">
         <div class="main">
           <div class="t">${esc(c.name)}</div>
-          <div class="s">${nfmt(c.qty)}${c.unit ? ' ' + esc(c.unit) : ''} × ${money(c.unit_cost)} = ${money(c.qty * c.unit_cost)}</div>
+          <div class="s"><span id="psum-${c.product_id}">${nfmt(c.qty)}${c.unit ? ' ' + esc(c.unit) : ''} × ${money(c.unit_cost)} = ${money(c.qty * c.unit_cost)}</span></div>
         </div>
         <div class="end" style="display:flex;align-items:center;gap:6px">
           <input class="pur-price" data-id="${c.product_id}" type="number" step="0.01" inputmode="decimal" value="${Math.round(Number(c.unit_cost) * 100) / 100}"
