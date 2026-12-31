@@ -211,6 +211,7 @@ function viewHome() {
     <div style="margin:2px 2px 14px">
       <div class="tiny muted">${DAYS[now.getDay()]} ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}</div>
       <h2 style="font-size:20px;margin-top:2px">أهلاً يا ${esc(BIZ.owner)}</h2>
+      <div class="tiny" style="margin-top:4px;color:var(--ink-3)">${DB.mode === 'cloud' ? 'متصل بقاعدة البيانات' : 'وضع تجريبي (بيانات المتصفح)'} • ${DB.data.products.length} صنف • ${DB.data.customers.length} عميل • ${DB.data.orders.length} طلب</div>
     </div>
 
     <div class="stats">
