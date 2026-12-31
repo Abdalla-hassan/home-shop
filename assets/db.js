@@ -555,7 +555,9 @@
           for (const it of oldItems) {
             const p = d.products.find((x) => x.id === it.product_id);
             if (!p) continue;
-            await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: Number(p.stock_qty) + Number(it.qty) } });
+            const back = Number(p.stock_qty) + Number(it.qty);
+            await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: back } });
+            p.stock_qty = back;
             await rest('/movements', { method: 'POST', body: { id: uid(), product_id: p.id, kind: 'in', qty: Number(it.qty), unit_cost: it.cost_price, note: 'تعديل طلب #' + old.order_no + ' — رجوع الكمية القديمة', created_at: stamp } });
           }
         }
@@ -564,7 +566,11 @@
         if (active) {
           for (const it of items) {
             const p = d.products.find((x) => x.id === it.product_id);
-            if (p) await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: Math.max(0, Number(p.stock_qty) - Number(it.qty)) } });
+            if (p) {
+              const left = Math.max(0, Number(p.stock_qty) - Number(it.qty));
+              await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: left } });
+              p.stock_qty = left;
+            }
             await rest('/movements', { method: 'POST', body: { id: uid(), product_id: it.product_id, kind: 'out', qty: Number(it.qty), unit_cost: it.cost_price, note: 'تعديل طلب #' + old.order_no, created_at: stamp } });
           }
         }
@@ -593,7 +599,9 @@
         for (const it of oldItems) {
           const p = d.products.find((x) => x.id === it.product_id);
           if (!p) continue;
-          await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: Math.max(0, Number(p.stock_qty) - Number(it.qty)) } });
+          const backQty = Math.max(0, Number(p.stock_qty) - Number(it.qty));
+          await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: backQty } });
+          p.stock_qty = backQty;
           await rest('/movements', { method: 'POST', body: { id: uid(), product_id: p.id, kind: 'out', qty: Number(it.qty), unit_cost: it.unit_cost, note: 'تعديل فاتورة مشتريات رقم ' + old.purchase_no + ' — رجوع الكمية القديمة', created_at: stamp } });
         }
         await rest('/purchase_items?purchase_id=eq.' + purchaseId, { method: 'DELETE' });
@@ -605,6 +613,8 @@
           const newQty = oldQty + Number(it.qty);
           const newCost = newQty > 0 ? ((oldQty * oldCost) + (Number(it.qty) * Number(it.unit_cost))) / newQty : Number(it.unit_cost);
           await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: newQty, cost_price: Math.round(newCost * 100) / 100 } });
+          p.stock_qty = newQty;
+          p.cost_price = Math.round(newCost * 100) / 100;
           await rest('/movements', { method: 'POST', body: { id: uid(), product_id: p.id, kind: 'in', qty: Number(it.qty), unit_cost: Number(it.unit_cost), note: 'تعديل فاتورة مشتريات رقم ' + old.purchase_no, created_at: stamp } });
         }
         if (sup) {
