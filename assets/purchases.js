@@ -73,17 +73,25 @@ function viewPurchaseNew() {
     <div class="list" id="pur-picker">
       ${prods.map((p) => {
         const inCart = S_PUR.cart.find((c) => c.product_id === p.id);
-        return `<div class="row">
-          <div class="thumb">${esc(p.name.slice(0, 1))}</div>
-          <div class="main"><div class="t">${esc(p.name)}</div><div class="s">آخر سعر شراء ${nfmt(p.cost_price)} • متاح ${nfmt(p.stock_qty)}</div></div>
-          <div class="end">
-            ${inCart
-              ? `<div style="display:flex;align-items:center;gap:8px">
-                   <button class="icon-btn" style="width:32px;height:32px" data-act="pur-dec" data-id="${p.id}">−</button>
-                   <b class="num">${inCart.qty}</b>
-                   <button class="icon-btn" style="width:32px;height:32px" data-act="pur-inc" data-id="${p.id}">+</button>
-                 </div>`
-              : `<button class="btn btn-sm" data-act="pur-add" data-id="${p.id}">${ICON.plus} ضيف</button>`}
+        const draft = (S_PUR.draft && S_PUR.draft[p.id]) || {};
+        const pCost = draft.price != null ? draft.price : (inCart ? inCart.unit_cost : Number(p.cost_price) || 0);
+        const pQty = draft.qty != null ? draft.qty : (inCart ? inCart.qty : 1);
+        return `<div class="row" style="display:block">
+          <div style="display:flex;gap:10px;align-items:center">
+            <div class="thumb">${esc(p.name.slice(0, 1))}</div>
+            <div class="main">
+              <div class="t">${esc(p.name)}</div>
+              <div class="s">متاح ${nfmt(p.stock_qty)}${p.unit ? ' ' + esc(p.unit) : ''}${inCart ? ' • في الفاتورة' : ''}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap">
+            <span class="tiny muted">سعر الشراء</span>
+            <input class="pick-price" data-id="${p.id}" type="number" step="0.01" inputmode="decimal" value="${roundMoney(pCost)}"
+                   style="width:74px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
+            <span class="tiny muted" style="margin-inline-start:4px">الكمية</span>
+            <input class="pick-qty" data-id="${p.id}" type="number" step="${qtyStepAttr(p.unit)}" min="0.001" inputmode="decimal" value="${roundQty(pQty)}"
+                   style="width:70px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
+            <button class="btn btn-sm" style="margin-inline-start:auto" data-act="pur-add" data-id="${p.id}">${inCart ? 'تحديث' : ICON.plus + ' ضيف'}</button>
           </div>
         </div>`;
       }).join('')}
@@ -116,6 +124,14 @@ function viewPurchaseNew() {
         window.__purCartDelegated = true;
         document.addEventListener('input', (e) => {
           const el = e.target;
+          if (el.classList && (el.classList.contains('pick-qty') || el.classList.contains('pick-price'))) {
+            S_PUR.draft = S_PUR.draft || {};
+            const d = S_PUR.draft[el.dataset.id] || {};
+            if (el.classList.contains('pick-qty')) d.qty = roundQty(el.value);
+            else d.price = roundMoney(el.value);
+            S_PUR.draft[el.dataset.id] = d;
+            return;
+          }
           const isQty = el.classList && el.classList.contains('pur-qty');
           const isPrice = el.classList && el.classList.contains('pur-price');
           if (!isQty && !isPrice) return;
@@ -158,7 +174,7 @@ function purCartHtml() {
                  style="width:76px;height:34px;text-align:center;border:1px solid var(--line);border-radius:8px">
           <span class="tiny muted" style="margin-inline-start:6px">الكمية</span>
           <button class="icon-btn" style="width:32px;height:32px" data-act="pur-dec" data-id="${c.product_id}">−</button>
-          <input class="pur-qty" data-id="${c.product_id}" type="number" step="${qtyStep(c.unit)}" min="0.01" inputmode="decimal" value="${roundQty(c.qty)}"
+          <input class="pur-qty" data-id="${c.product_id}" type="number" step="${qtyStepAttr(c.unit)}" min="0.001" inputmode="decimal" value="${roundQty(c.qty)}"
                  style="width:68px;height:34px;text-align:center;border:1px solid var(--line);border-radius:8px">
           <button class="icon-btn" style="width:32px;height:32px" data-act="pur-inc" data-id="${c.product_id}">+</button>
         </div>
