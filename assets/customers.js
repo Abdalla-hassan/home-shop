@@ -169,6 +169,7 @@ document.addEventListener('click', async (e) => {
     case 'pick-supplier': supplierPicker(); break;
     case 'pick-sup': S_PUR.supplierId = id; closeSheet(); route(); break;
     case 'pur-filter': S_PUR.filter = id; route(); break;
+    case 'pur-range': S_PUR.range = id; route(); break;
     case 'pur-open': go('#/purchase/' + id); break;
     case 'pur-pay': S_PUR.meta.payment = id; route(); break;
     case 'pur-add': {
