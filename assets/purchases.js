@@ -97,6 +97,14 @@ function viewPurchaseNew() {
     title: 'فاتورة مشتريات', html, back: true,
     after() {
       const d = $('#p-discount'), n = $('#p-notes');
+      document.querySelectorAll('.pur-price').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          const c = S_PUR.cart.find((x) => x.product_id === inp.dataset.id);
+          if (c) c.unit_cost = Number(inp.value) || 0;
+          $('#p-total').textContent = money(purchaseTotals().total);
+          const box = $('#pur-cart'); if (box) box.innerHTML = purCartHtml();
+        });
+      });
       if (d) d.addEventListener('input', () => { S_PUR.meta.discount = Number(d.value) || 0; $('#p-total').textContent = money(purchaseTotals().total); const box = $('#pur-cart'); if (box) box.innerHTML = purCartHtml(); });
       if (n) n.addEventListener('input', () => { S_PUR.meta.notes = n.value; });
     }
@@ -114,6 +122,8 @@ function purCartHtml() {
           <div class="s">${nfmt(c.qty)} × ${money(c.unit_cost)} = ${money(c.qty * c.unit_cost)}</div>
         </div>
         <div class="end" style="display:flex;align-items:center;gap:6px">
+          <input class="pur-price" data-id="${c.product_id}" type="number" step="0.01" inputmode="decimal" value="${c.unit_cost}"
+                 style="width:74px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
           <button class="icon-btn" style="width:30px;height:30px" data-act="pur-dec" data-id="${c.product_id}">−</button>
           <b class="num">${c.qty}</b>
           <button class="icon-btn" style="width:30px;height:30px" data-act="pur-inc" data-id="${c.product_id}">+</button>
