@@ -170,9 +170,12 @@ document.addEventListener('click', async (e) => {
       closeSheet(); route(); toast('اتحول لمبيعات ✓');
       break;
     }
-    case 'reserve-cancel':
-      if (confirm('تلغي الحجز؟ الكمية المحجوزة هتتحرر.')) { await DB.cancelReservation(id); route(); toast('اتلغى الحجز'); }
+    case 'reserve-cancel': reserveCancelSheet(id); break;
+    case 'reserve-cancel-do': {
+      await DB.cancelReservation(id);
+      closeSheet(); route(); toast('اتلغى الحجز');
       break;
+    }
     case 'purchase-return': purchaseReturnSheet(id); break;
     case 'expense-new': expenseSheet(); break;
     case 'backup-json': downloadBackupJson(); break;
