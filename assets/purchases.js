@@ -187,7 +187,7 @@ function viewPurchase(id) {
   `};
 }
 
-function purchaseReturnSheet(purchaseId) {
+function purchaseInvoiceReturnSheet(purchaseId) {
   const p = (DB.data.purchases || []).find((x) => x.id === purchaseId);
   if (!p) return;
   const its = (DB.data.purchase_items || []).filter((i) => i.purchase_id === purchaseId && Number(i.qty) > 0);
@@ -226,7 +226,8 @@ async function savePurchase() {
     }, S_PUR.cart.map((c) => ({ product_id: c.product_id, name: c.name, qty: c.qty, unit_cost: c.unit_cost })));
     S_PUR.cart = []; S_PUR.supplierId = null; S_PUR.meta = { discount: 0, payment: 'cash', notes: '' };
     toast('الفاتورة اتحفظت ✓');
-    go('#/purchase/' + rec.id);
+    location.hash = '#/purchase/' + rec.id;
+    setTimeout(route, 80);
   } catch (e) {
     console.error(e);
     toast('مشكلة في الحفظ: ' + (e.message || '').slice(0, 40));
