@@ -60,7 +60,7 @@ const NAV = [
   { key: 'products', label: 'الأصناف', icon: ICON.box, href: '#/products' },
   { key: 'orders', label: 'الطلبات', icon: ICON.cart, href: '#/orders' },
   { key: 'customers', label: 'العملاء', icon: ICON.users, href: '#/customers' },
-  { key: 'reports', label: 'التقرير', icon: ICON.chart, href: '#/reports' }
+  { key: 'accounts', label: 'الحسابات', icon: ICON.wallet, href: '#/accounts' }
 ];
 
 function buildNav() {
@@ -82,7 +82,8 @@ function currentNavKey() {
   if (p.startsWith('/order')) return 'orders';
   if (p.startsWith('/products')) return 'products';
   if (p.startsWith('/customers')) return 'customers';
-  if (p.startsWith('/reports')) return 'reports';
+  if (p.startsWith('/reports')) return 'home';
+  if (p.startsWith('/accounts')) return 'accounts';
   if (p.startsWith('/invoice')) return 'orders';
   return 'home';
 }
@@ -99,6 +100,7 @@ function route() {
   else if (parts[0] === 'invoice') out = viewInvoice(parts[1]);
   else if (parts[0] === 'customers') out = viewCustomers();
   else if (parts[0] === 'reports') out = viewReports();
+  else if (parts[0] === 'accounts') out = viewAccounts();
   else out = viewHome();
 
   $('#page-title').textContent = out.title || '';
@@ -174,6 +176,7 @@ function viewHome() {
   const open = DB.data.orders.filter((o) => o.status === 'new' || o.status === 'confirmed');
   const low = lowStock();
   const due = DB.data.orders.filter((o) => o.status !== 'canceled').reduce((a, o) => a + (Number(o.total) - Number(o.paid || 0)), 0);
+  const dueSup = (DB.data.suppliers || []).reduce((a, x) => a + Math.max(0, Number(x.total_purchases || 0) - Number(x.paid || 0)), 0);
   const recent = DB.data.orders.slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 5);
   const now = new Date();
 
@@ -205,6 +208,11 @@ function viewHome() {
         <div class="foot">${DB.data.orders.filter((o) => o.status !== 'canceled' && Number(o.total) > Number(o.paid || 0)).length} طلب آجل</div>
       </div>
       <div class="stat">
+        <div class="k">مستحق للموردين</div>
+        <div class="v num" style="color:${dueSup > 0 ? 'var(--red)' : 'inherit'}">${money0(dueSup)}</div>
+        <div class="foot">اللي عليه للموردين</div>
+      </div>
+      <div class="stat">
         <div class="k">أصناف محتاجة طلب</div>
         <div class="v num">${low.length}</div>
         <div class="foot">${low.length ? low.slice(0, 3).map((p) => esc(p.name)).join(' • ') : 'كل الأصناف موجودة'}</div>
@@ -214,7 +222,7 @@ function viewHome() {
     <div class="quick">
       <button data-act="go" data-href="#/order/new">${ICON.plus}<span>طلب جديد</span></button>
       <button data-act="product-new">${ICON.box}<span>صنف جديد</span></button>
-      <button data-act="go" data-href="#/reports">${ICON.chart}<span>التقرير</span></button>
+      <button data-act="go" data-href="#/accounts">${ICON.wallet}<span>الحسابات</span></button>
     </div>
 
     <div class="section-head"><h2>أصناف محتاجة طلب</h2><button class="link" data-act="go" data-href="#/products">كل الأصناف</button></div>
