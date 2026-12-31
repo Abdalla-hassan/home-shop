@@ -167,6 +167,17 @@ function viewNewOrder() {
         const again = $('#add-search');
         if (again) { again.focus(); again.setSelectionRange(caret, caret); }
       });
+      document.querySelectorAll('.sale-price').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          const c = S.cart.find((x) => x.product_id === inp.dataset.id);
+          if (!c) return;
+          c.unit_price = Math.round((Number(inp.value) || 0) * 100) / 100;
+          const box = $('#cart-box');
+          if (box) box.innerHTML = cartHtml();
+          const tot = $('#cta-total');
+          if (tot) tot.textContent = money(cartTotals().total);
+        });
+      });
       document.querySelectorAll('.qty-in').forEach((inp) => {
         inp.addEventListener('input', () => {
           const c = S.cart.find((x) => x.product_id === inp.dataset.id);
@@ -200,6 +211,8 @@ function cartHtml() {
       <div class="row" style="padding-inline:0">
         <div class="main"><div class="t">${esc(c.name)}</div><div class="s">${money(c.unit_price)} × ${nfmt(c.qty)}${c.unit ? ' ' + esc(c.unit) : ''} = ${money(c.unit_price * c.qty)}</div></div>
         <div class="end" style="display:flex;align-items:center;gap:6px">
+          <input class="sale-price" data-id="${c.product_id}" type="number" step="0.01" inputmode="decimal" value="${roundQty(c.unit_price)}"
+                 style="width:74px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
           <button class="icon-btn" style="width:32px;height:32px" data-act="cart-dec" data-id="${c.product_id}">−</button>
           <input class="qty-in" data-id="${c.product_id}" type="number" step="${qtyStep(c.unit)}" min="0.01" inputmode="decimal" value="${roundQty(c.qty)}"
                  style="width:70px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
