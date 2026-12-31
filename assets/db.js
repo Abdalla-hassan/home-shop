@@ -1,0 +1,355 @@
+/* ===================================================================
+   طبقة البيانات — تشتغل على وضعين:
+   1) تجريبي: كل حاجة في localStorage (مفيش سيرفر، مفيش حساب)
+   2) Supabase: لما تتحط supabaseUrl + supabaseAnonKey في config.js
+   نفس الواجهة (window.DB) في الحالتين، فالشاشات مش بتفرق.
+   =================================================================== */
+(function () {
+  const cfg = window.APP_CONFIG || {};
+  const CLOUD = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+  const LS = 'homeshop.v1';
+  const SESSION = 'homeshop.session';
+
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  /* ---------------------------------------------------------------
+     بيانات تجريبية — عشان النسخة اللي بتتعرض عليها فيها حياة
+     --------------------------------------------------------------- */
+  function seed() {
+    const P = (name, cat, unit, cost, price, qty, low, expiry) => ({
+      id: uid(), name, category: cat, unit, cost_price: cost, sale_price: price,
+      stock_qty: qty, low_stock_at: low, expiry_date: expiry || null, is_active: true
+    });
+    const products = [
+      P('شيكولاتة بلجيكي ٧٠٪', 'شيكولاتة', 'قطعة 100 جم', 55, 85, 24, 6, '2027-08-30'),
+      P('شيكولاتة بالبندق', 'شيكولاتة', 'قطعة 100 جم', 60, 95, 18, 6, '2027-07-15'),
+      P('ترافل مشكل', 'شيكولاتة', 'علبة 250 جم', 130, 210, 9, 4, '2027-02-20'),
+      P('عسل جبلي', 'عسل ومربات', 'برطمان 500 جم', 180, 260, 12, 4, '2028-01-10'),
+      P('تمر مجهول', 'تمر ومكسرات', 'كيلو', 120, 180, 15, 5, '2027-06-01'),
+      P('مكسرات مشكلة محمصة', 'تمر ومكسرات', 'كيس 250 جم', 95, 145, 7, 5, '2027-03-12'),
+      P('زبدة فستق', 'عسل ومربات', 'برطمان 200 جم', 140, 210, 4, 5, '2027-05-05'),
+      P('كاكاو خام للشرب', 'مشروبات', 'كيس 200 جم', 70, 110, 20, 6, '2027-09-01'),
+      P('بسكويت لوتس', 'بسكويت', 'باكيت', 25, 40, 30, 10, '2027-04-18'),
+      P('جرانولا بالعسل', 'بسكويت', 'علبة 300 جم', 55, 90, 3, 5, '2027-01-10'),
+      P('ملبن مكسرات', 'حلويات', 'علبة 400 جم', 80, 130, 0, 4, '2027-02-01'),
+      P('قهوة تركي محمصة', 'مشروبات', 'كيس 250 جم', 90, 140, 11, 4, '2027-10-20')
+    ];
+
+    const C = (name, phone, notes) => ({ id: uid(), name, phone: phone || '', address: '', notes: notes || '' });
+    const customers = [
+      C('أم يوسف', '01001234567', 'بتطلب كل خميس تقريباً — توصيل العجمي'),
+      C('أ. سارة عبد الرحمن', '01122334455', 'بتحب الشيكولاتة الداكنة'),
+      C('محمد الطيب', '01233445566', ''),
+      C('هدى شعبان', '01099887766', 'طلبات المناسبات — بتسأل على علب الهدايا'),
+      C('نقدي / زبون عابر', '', 'بيع مباشر من البيت')
+    ];
+
+    const today = new Date();
+    const iso = (d) => d.toISOString().slice(0, 10);
+    const daysAgo = (n) => { const d = new Date(today); d.setDate(d.getDate() - n); return iso(d); };
+
+    // مولّد أرقام شبه عشوائي ثابت عشان البيانات متتغيرش كل مرة
+    let s = 20261231;
+    const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+
+    const orders = [], order_items = [], movements = [];
+    const statuses = ['delivered', 'delivered', 'delivered', 'delivered', 'confirmed', 'new', 'canceled'];
+    let seq = 1041;
+    const plan = [
+      { ago: 0, status: 'new' }, { ago: 0, status: 'confirmed' }, { ago: 0, status: 'delivered' },
+      { ago: 1, status: 'delivered' }, { ago: 1, status: 'delivered' }, { ago: 2, status: 'delivered' },
+      { ago: 3, status: 'delivered' }, { ago: 4, status: 'delivered' }, { ago: 5, status: 'canceled' },
+      { ago: 6, status: 'delivered' }, { ago: 8, status: 'delivered' }, { ago: 10, status: 'delivered' },
+      { ago: 13, status: 'delivered' }, { ago: 16, status: 'delivered' }, { ago: 21, status: 'delivered' },
+      { ago: 26, status: 'delivered' }, { ago: 33, status: 'delivered' }, { ago: 40, status: 'delivered' }
+    ];
+
+    plan.forEach((row, i) => {
+      const cust = pick(customers);
+      const items = [];
+      const n = 1 + Math.floor(rnd() * 3);
+      const used = new Set();
+      for (let k = 0; k < n; k++) {
+        const p = pick(products);
+        if (used.has(p.id)) continue;
+        used.add(p.id);
+        const qty = 1 + Math.floor(rnd() * 3);
+        items.push({
+          id: uid(), product_id: p.id, name: p.name, unit: p.unit,
+          qty, unit_price: p.sale_price, cost_price: p.cost_price
+        });
+      }
+      const subtotal = items.reduce((a, it) => a + it.qty * it.unit_price, 0);
+      const delivery = rnd() > 0.45 ? 25 : 0;
+      const discount = rnd() > 0.85 ? 20 : 0;
+      const id = uid();
+      orders.push({
+        id, order_no: seq++, customer_id: cust.id, customer_name: cust.name,
+        status: row.status, order_date: daysAgo(row.ago),
+        subtotal, discount, delivery_fee: delivery, total: subtotal - discount + delivery,
+        paid: row.status === 'delivered' ? subtotal - discount + delivery : 0,
+        notes: '', created_at: new Date(Date.now() - row.ago * 864e5).toISOString()
+      });
+      items.forEach((it) => order_items.push(Object.assign({ id: uid(), order_id: id }, it)));
+    });
+
+    movements.push({
+      id: uid(), product_id: products[0].id, kind: 'in', qty: 30, unit_cost: 55,
+      note: 'فاتورة شراء 2026/12', created_at: new Date(Date.now() - 12 * 864e5).toISOString()
+    });
+
+    return { products, customers, orders, order_items, movements, meta: { order_seq: seq } };
+  }
+
+  /* ---------------------------------------------------------------
+     الوضع التجريبي
+     --------------------------------------------------------------- */
+  let local = null;
+  function localLoad() {
+    if (local) return local;
+    try {
+      const raw = localStorage.getItem(LS);
+      local = raw ? JSON.parse(raw) : seed();
+    } catch (e) { local = seed(); }
+    if (!local.orders) local = seed();
+    return local;
+  }
+  function localSave() {
+    try { localStorage.setItem(LS, JSON.stringify(local)); } catch (e) { console.warn('save failed', e); }
+  }
+
+  /* ---------------------------------------------------------------
+     وضع Supabase (REST مباشرة — من غير أي مكتبة زيادة)
+     --------------------------------------------------------------- */
+  let session = null;
+  try { session = JSON.parse(localStorage.getItem(SESSION) || 'null'); } catch (e) { session = null; }
+
+  async function authRequest(path, body) {
+    const res = await fetch(cfg.supabaseUrl + path, {
+      method: 'POST',
+      headers: { apikey: cfg.supabaseAnonKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  }
+
+  async function refreshSession() {
+    if (!session || !session.refresh_token) throw new Error('no session');
+    const data = await authRequest('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh_token });
+    session = data;
+    localStorage.setItem(SESSION, JSON.stringify(session));
+  }
+
+  async function rest(path, opts) {
+    opts = opts || {};
+    const call = async () => {
+      const token = (session && session.access_token) || cfg.supabaseAnonKey;
+      return fetch(cfg.supabaseUrl + '/rest/v1' + path, {
+        method: opts.method || 'GET',
+        headers: Object.assign({
+          apikey: cfg.supabaseAnonKey,
+          Authorization: 'Bearer ' + token,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation'
+        }, opts.headers || {}),
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+      });
+    };
+    let res = await call();
+    if (res.status === 401 && session && session.refresh_token) {
+      await refreshSession();
+      res = await call();
+    }
+    if (!res.ok) throw new Error((await res.text()) || ('HTTP ' + res.status));
+    const txt = await res.text();
+    return txt ? JSON.parse(txt) : null;
+  }
+
+  const TABLES = ['products', 'customers', 'orders', 'order_items', 'movements'];
+  const cache = { products: [], customers: [], orders: [], order_items: [], movements: [] };
+
+  async function pullAll() {
+    const results = await Promise.all(TABLES.map((t) =>
+      rest('/' + t + '?select=*').catch(() => [])
+    ));
+    TABLES.forEach((t, i) => { cache[t] = results[i] || []; });
+  }
+
+  /* ---------------------------------------------------------------
+     الواجهة الموحّدة
+     --------------------------------------------------------------- */
+  const DB = {
+    mode: CLOUD ? 'cloud' : 'local',
+    get data() { return CLOUD ? cache : localLoad(); },
+    user: null,
+
+    async init() {
+      if (CLOUD) {
+        if (session && session.access_token) {
+          try { await pullAll(); this.user = { email: session.user_email || '' }; }
+          catch (e) { /* هيتعرض شاشة الدخول */ }
+        }
+        return;
+      }
+      localLoad(); localSave();
+    },
+
+    hasSession() { return CLOUD ? !!(session && session.access_token) : true; },
+
+    async signIn(email, password) {
+      const data = await authRequest('/auth/v1/token?grant_type=password', { email, password });
+      session = data;
+      session.user_email = email;
+      localStorage.setItem(SESSION, JSON.stringify(session));
+      this.user = { email };
+      await pullAll();
+    },
+
+    async signOut() {
+      session = null;
+      this.user = null;
+      localStorage.removeItem(SESSION);
+      if (CLOUD) { try { await pullAll(); } catch (e) {} }
+    },
+
+    async refresh() { if (CLOUD) await pullAll(); },
+
+    reset() {
+      local = seed(); localSave();
+    },
+
+    /* --- CRUD --- */
+    async saveProduct(p) {
+      if (CLOUD) {
+        if (p.id) await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: p });
+        else await rest('/products', { method: 'POST', body: p });
+        await pullAll();
+      } else {
+        const d = localLoad();
+        if (!p.id) { p.id = uid(); d.products.unshift(p); }
+        else { const i = d.products.findIndex((x) => x.id === p.id); d.products[i] = Object.assign({}, d.products[i], p); }
+        localSave();
+      }
+    },
+
+    async deleteProduct(id) {
+      if (CLOUD) { await rest('/products?id=eq.' + id, { method: 'DELETE' }); await pullAll(); }
+      else { const d = localLoad(); d.products = d.products.filter((x) => x.id !== id); localSave(); }
+    },
+
+    async saveCustomer(c) {
+      if (CLOUD) {
+        if (c.id) await rest('/customers?id=eq.' + c.id, { method: 'PATCH', body: c });
+        else await rest('/customers', { method: 'POST', body: c });
+        await pullAll();
+      } else {
+        const d = localLoad();
+        if (!c.id) { c.id = uid(); d.customers.unshift(c); }
+        else { const i = d.customers.findIndex((x) => x.id === c.id); d.customers[i] = Object.assign({}, d.customers[i], c); }
+        localSave();
+      }
+    },
+
+    async createOrder(order, items) {
+      const d = this.data;
+      const seq = CLOUD
+        ? (d.orders.reduce((m, o) => Math.max(m, o.order_no || 0), 1000) + 1)
+        : (d.meta.order_seq = (d.meta.order_seq || 1000) + 1);
+      const id = uid();
+      const rec = Object.assign({
+        id, order_no: seq, status: 'new', order_date: new Date().toISOString().slice(0, 10),
+        paid: 0, created_at: new Date().toISOString()
+      }, order);
+
+      if (CLOUD) {
+        await rest('/orders', { method: 'POST', body: rec });
+        const rows = items.map((it) => Object.assign({ id: uid(), order_id: id }, it));
+        await rest('/order_items', { method: 'POST', body: rows });
+        for (const it of items) {
+          const p = d.products.find((x) => x.id === it.product_id);
+          if (p) await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: Math.max(0, Number(p.stock_qty) - it.qty) } });
+          await rest('/movements', { method: 'POST', body: { id: uid(), product_id: it.product_id, kind: 'out', qty: it.qty, unit_cost: it.cost_price, note: 'طلب #' + seq, created_at: new Date().toISOString() } });
+        }
+        await pullAll();
+      } else {
+        d.orders.unshift(rec);
+        items.forEach((it) => {
+          d.order_items.push(Object.assign({ id: uid(), order_id: id }, it));
+          const p = d.products.find((x) => x.id === it.product_id);
+          if (p) p.stock_qty = Math.max(0, Number(p.stock_qty) - it.qty);
+          d.movements.unshift({ id: uid(), product_id: it.product_id, kind: 'out', qty: it.qty, unit_cost: it.cost_price, note: 'طلب #' + seq, created_at: new Date().toISOString() });
+        });
+        localSave();
+      }
+      return rec;
+    },
+
+    async setStatus(orderId, status) {
+      const d = this.data;
+      const order = d.orders.find((o) => o.id === orderId);
+      if (!order) return;
+      const items = d.order_items.filter((i) => i.order_id === orderId);
+      const restore = order.status === 'canceled' && status !== 'canceled';
+      const drain = order.status !== 'canceled' && status === 'canceled';
+
+      if (CLOUD) {
+        await rest('/orders?id=eq.' + orderId, { method: 'PATCH', body: { status } });
+        for (const it of items) {
+          const p = d.products.find((x) => x.id === it.product_id);
+          if (!p) continue;
+          const delta = restore ? it.qty : drain ? -it.qty : 0;
+          if (delta) await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: Math.max(0, Number(p.stock_qty) + delta) } });
+        }
+        await pullAll();
+      } else {
+        order.status = status;
+        if (restore || drain) {
+          items.forEach((it) => {
+            const p = d.products.find((x) => x.id === it.product_id);
+            if (p) p.stock_qty = Math.max(0, Number(p.stock_qty) + (restore ? it.qty : -it.qty));
+          });
+        }
+        localSave();
+      }
+    },
+
+    async setPaid(orderId, amount) {
+      if (CLOUD) { await rest('/orders?id=eq.' + orderId, { method: 'PATCH', body: { paid: amount } }); await pullAll(); }
+      else { const d = localLoad(); const o = d.orders.find((x) => x.id === orderId); if (o) o.paid = amount; localSave(); }
+    },
+
+    async addStock(productId, qty, unitCost, note) {
+      const d = this.data;
+      const p = d.products.find((x) => x.id === productId);
+      if (!p) return;
+      if (CLOUD) {
+        await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: Number(p.stock_qty) + Number(qty), cost_price: unitCost || p.cost_price } });
+        await rest('/movements', { method: 'POST', body: { id: uid(), product_id: p.id, kind: 'in', qty: Number(qty), unit_cost: unitCost || p.cost_price, note: note || '', created_at: new Date().toISOString() } });
+        await pullAll();
+      } else {
+        p.stock_qty = Number(p.stock_qty) + Number(qty);
+        if (unitCost) p.cost_price = unitCost;
+        d.movements.unshift({ id: uid(), product_id: p.id, kind: 'in', qty: Number(qty), unit_cost: unitCost || p.cost_price, note: note || '', created_at: new Date().toISOString() });
+        localSave();
+      }
+    },
+
+    async deleteOrder(id) {
+      if (CLOUD) {
+        await rest('/order_items?order_id=eq.' + id, { method: 'DELETE' });
+        await rest('/orders?id=eq.' + id, { method: 'DELETE' });
+        await pullAll();
+      } else {
+        const d = localLoad();
+        d.orders = d.orders.filter((o) => o.id !== id);
+        d.order_items = d.order_items.filter((i) => i.order_id !== id);
+        localSave();
+      }
+    }
+  };
+
+  window.DB = DB;
+})();
