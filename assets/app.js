@@ -89,7 +89,18 @@ function currentNavKey() {
   return 'home';
 }
 
+window.addEventListener('error', (e) => {
+  const box = document.getElementById('view');
+  if (box && !box.innerHTML.trim()) box.innerHTML = '<div class="card"><h3 style="color:#9A3A3A">خطأ في التشغيل</h3><p class="tiny muted" dir="ltr">' + esc(e.message || 'unknown') + '</p></div>';
+});
+
 function route() {
+  try { return routeInner(); } catch (err) {
+    $('#view').innerHTML = '<div class="card"><h3 style="color:#9A3A3A">خطأ في الشاشة</h3><p class="tiny muted" dir="ltr">' + esc(err && err.message || String(err)) + '</p></div>';
+  }
+}
+
+function routeInner() {
   const path = location.hash.replace(/^#/, '') || '/';
   const parts = path.split('/').filter(Boolean);
   let out;
