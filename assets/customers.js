@@ -3,7 +3,7 @@
    =================================================================== */
 
 function customerStats(c) {
-  const os = DB.data.orders.filter((o) => o.customer_id === c.id && o.status !== 'canceled');
+  const os = DB.data.orders.filter((o) => o.customer_id === c.id && isSale(o));
   const total = os.reduce((a, o) => a + Number(o.total), 0);
   const due = os.reduce((a, o) => a + (Number(o.total) - Number(o.paid || 0)), 0);
   return { count: os.length, total, due };
@@ -51,7 +51,7 @@ function customerSheet(id) {
 function viewReports() {
   const r = S.reportRange;
   const st = statsFor(r);
-  const live = DB.data.orders.filter((o) => o.status !== 'canceled' && inRange(o.order_date, r));
+  const live = DB.data.orders.filter((o) => isSale(o) && inRange(o.order_date, r));
   const cost = live.reduce((a, o) => a + items(o.id).reduce((b, i) => b + Number(i.cost_price) * Number(i.qty), 0), 0);
 
   // أعلى الأصناف
@@ -71,7 +71,7 @@ function viewReports() {
   for (let k = 6; k >= 0; k--) {
     const d = new Date(); d.setDate(d.getDate() - k);
     const iso = new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-    const total = DB.data.orders.filter((o) => o.status !== 'canceled' && o.order_date === iso).reduce((a, o) => a + Number(o.total), 0);
+    const total = DB.data.orders.filter((o) => isSale(o) && o.order_date === iso).reduce((a, o) => a + Number(o.total), 0);
     days.push({ iso, label: DAYS[d.getDay()].replace('ال', '').slice(0, 3), total });
   }
   const maxDay = Math.max(1, ...days.map((d) => d.total));
@@ -163,6 +163,16 @@ document.addEventListener('click', async (e) => {
     case 'stmt-customer': customerStatement(id); break;
     case 'stmt-supplier': supplierStatement(id); break;
     case 'sale-return': saleReturnSheet(id); break;
+    case 'reserve-convert': reserveConvertSheet(id); break;
+    case 'reserve-do': {
+      const pay = el.dataset.pay || 'cash';
+      await DB.convertReservation(id, pay);
+      closeSheet(); route(); toast('اتحول لمبيعات ✓');
+      break;
+    }
+    case 'reserve-cancel':
+      if (confirm('تلغي الحجز؟ الكمية المحجوزة هتتحرر.')) { await DB.cancelReservation(id); route(); toast('اتلغى الحجز'); }
+      break;
     case 'purchase-return': purchaseReturnSheet(id); break;
     case 'expense-new': expenseSheet(); break;
     case 'backup-json': downloadBackupJson(); break;
