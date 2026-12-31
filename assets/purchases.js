@@ -152,6 +152,9 @@ function viewPurchase(id) {
   const p = (DB.data.purchases || []).find((x) => x.id === id);
   if (!p) return { title: 'فاتورة مشتريات', html: `<div class="card"><div class="empty"><h3>الفاتورة مش موجودة</h3></div></div>`, back: true };
   const its = (DB.data.purchase_items || []).filter((i) => i.purchase_id === id);
+  const rets = (DB.data.returns || []).filter((r) => r.purchase_id === id);
+  const retTotal = rets.reduce((a, r) => a + Number(r.amount || 0), 0);
+  const retQtyOf = (productId) => rets.filter((r) => r.product_id === productId).reduce((a, r) => a + Number(r.qty || 0), 0);
   return {
     title: 'فاتورة مشتريات', back: true,
     html: `
@@ -167,10 +170,13 @@ function viewPurchase(id) {
 
     <div class="section-head"><h2>الأصناف</h2></div>
     <div class="list">
-      ${its.map((i) => `<div class="row">
-        <div class="main"><div class="t">${esc(i.name)}</div><div class="s">${nfmt(i.qty)} × ${money(i.unit_cost)}</div></div>
-        <div class="end"><div class="amt num">${money0(Number(i.qty) * Number(i.unit_cost))}</div></div>
-      </div>`).join('') || '<div class="row"><div class="main muted">مفيش أصناف</div></div>'}
+      ${its.map((i) => {
+        const rq = retQtyOf(i.product_id);
+        const orig = Number(i.qty) + rq;
+        return `<div class="row">
+        <div class="main"><div class="t">${esc(i.name)}</div><div class="s">${nfmt(orig)} × ${money(i.unit_cost)}${rq ? ` • مرتجع ${nfmt(rq)}` : ''}</div></div>
+        <div class="end"><div class="amt num">${money0(orig * Number(i.unit_cost))}</div></div>
+      </div>`; }).join('') || '<div class="row"><div class="main muted">مفيش أصناف</div></div>'}
     </div>
 
     <div class="card" style="margin-top:14px">
@@ -183,7 +189,20 @@ function viewPurchase(id) {
       ${p.notes ? `<p class="tiny muted" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">${esc(p.notes)}</p>` : ''}
     </div>
 
-    <button class="btn btn-block" style="margin-top:14px" data-act="pur-return" data-id="${p.id}">مرتجع من الفاتورة</button>
+    ${rets.length ? `
+    <div class="section-head"><h2>المرتجعات</h2></div>
+    <div class="list">
+      ${rets.map((r) => `<div class="row">
+        <div class="main"><div class="t">${esc(r.product_name || '')} • ${nfmt(r.qty)}</div><div class="s">${fmtDate((r.created_at || '').slice(0, 10))}${r.reason ? ' • ' + esc(r.reason) : ''}</div></div>
+        <div class="end"><div class="amt num" style="color:#9A3A3A">− ${money0(r.amount)}</div></div>
+      </div>`).join('')}
+    </div>
+    <div class="card" style="margin-top:10px"><div class="totals">
+      <div class="line"><span>إجمالي المرتجع</span><b class="num" style="color:#9A3A3A">− ${money(retTotal)}</b></div>
+      <div class="line grand"><span>الصافي بعد المرتجع</span><b class="num">${money(Number(p.total) - retTotal)}</b></div>
+    </div></div>` : ''}
+
+    <button class="btn btn-block" style="margin-top:14px" data-act="pur-return" data-id="${p.id}" ${its.some((i) => Number(i.qty) > 0) ? '' : 'disabled'}>مرتجع من الفاتورة</button>
   `};
 }
 
