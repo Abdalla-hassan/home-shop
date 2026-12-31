@@ -112,6 +112,15 @@ function viewPurchaseNew() {
     title: editPur ? ('تعديل فاتورة مشتريات رقم ' + editPur.purchase_no) : 'فاتورة مشتريات', html, back: true,
     after() {
       const d = $('#p-discount'), n = $('#p-notes');
+      document.querySelectorAll('.pur-qty').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          const c = S_PUR.cart.find((x) => x.product_id === inp.dataset.id);
+          if (!c) return;
+          c.qty = roundQty(inp.value);
+          const box = $('#pur-cart'); if (box) box.innerHTML = purCartHtml();
+          const tot = $('#p-total'); if (tot) tot.textContent = money(purchaseTotals().total);
+        });
+      });
       document.querySelectorAll('.pur-price').forEach((inp) => {
         inp.addEventListener('input', () => {
           const c = S_PUR.cart.find((x) => x.product_id === inp.dataset.id);
@@ -134,13 +143,14 @@ function purCartHtml() {
       <div class="row" style="padding-inline:0">
         <div class="main">
           <div class="t">${esc(c.name)}</div>
-          <div class="s">${nfmt(c.qty)} × ${money(c.unit_cost)} = ${money(c.qty * c.unit_cost)}</div>
+          <div class="s">${nfmt(c.qty)}${c.unit ? ' ' + esc(c.unit) : ''} × ${money(c.unit_cost)} = ${money(c.qty * c.unit_cost)}</div>
         </div>
         <div class="end" style="display:flex;align-items:center;gap:6px">
           <input class="pur-price" data-id="${c.product_id}" type="number" step="0.01" inputmode="decimal" value="${Math.round(Number(c.unit_cost) * 100) / 100}"
                  style="width:74px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
           <button class="icon-btn" style="width:30px;height:30px" data-act="pur-dec" data-id="${c.product_id}">−</button>
-          <b class="num">${c.qty}</b>
+          <input class="pur-qty" data-id="${c.product_id}" type="number" step="${qtyStep(c.unit)}" min="0.01" inputmode="decimal" value="${roundQty(c.qty)}"
+                 style="width:66px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
           <button class="icon-btn" style="width:30px;height:30px" data-act="pur-inc" data-id="${c.product_id}">+</button>
         </div>
       </div>`).join('')}
@@ -248,6 +258,7 @@ function purchaseInvoiceReturnSheet(purchaseId) {
 }
 
 async function savePurchase() {
+  S_PUR.cart = S_PUR.cart.filter((c) => Number(c.qty) > 0);
   if (!S_PUR.cart.length) return toast('ضيف صنف واحد على الأقل');
   const t = purchaseTotals();
   const sup = (DB.data.suppliers || []).find((x) => x.id === S_PUR.supplierId);
