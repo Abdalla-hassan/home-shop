@@ -165,7 +165,7 @@ document.addEventListener('click', async (e) => {
     case 'sale-return': saleReturnSheet(id); break;
     case 'purchase-return': purchaseReturnSheet(id); break;
     case 'expense-new': expenseSheet(); break;
-    case 'pur-new': S_PUR.cart = []; S_PUR.supplierId = null; go('#/purchase/new'); break;
+    case 'pur-new': S_PUR.cart = []; S_PUR.supplierId = null; S_PUR.editId = null; S_PUR.meta = { discount: 0, payment: 'cash', notes: '' }; go('#/purchase/new'); break;
     case 'pick-supplier': supplierPicker(); break;
     case 'pick-sup': S_PUR.supplierId = id; closeSheet(); route(); break;
     case 'pur-filter': S_PUR.filter = id; route(); break;
@@ -181,12 +181,34 @@ document.addEventListener('click', async (e) => {
     case 'pur-dec': { const i = S_PUR.cart.findIndex((x) => x.product_id === id); if (i >= 0) { S_PUR.cart[i].qty -= 1; if (S_PUR.cart[i].qty <= 0) S_PUR.cart.splice(i, 1); } route(); break; }
     case 'pur-save': savePurchase(); break;
     case 'pur-return': purchaseInvoiceReturnSheet(id); break;
+    case 'pur-edit': {
+      const p = (DB.data.purchases || []).find((x) => x.id === id);
+      if (!p) break;
+      const its = (DB.data.purchase_items || []).filter((i) => i.purchase_id === id);
+      S_PUR.editId = id;
+      S_PUR.supplierId = p.supplier_id;
+      S_PUR.cart = its.map((i) => ({ product_id: i.product_id, name: i.name, qty: Number(i.qty), unit_cost: Number(i.unit_cost) }));
+      S_PUR.meta = { discount: Number(p.discount || 0), payment: p.payment_type === 'credit' ? 'credit' : 'cash', notes: p.notes || '' };
+      go('#/purchase/new');
+      break;
+    }
     case 'expense-del': if (confirm('تحذف المصروف؟')) { await DB.deleteExpense(id); route(); toast('اتحذف'); } break;
     case 'exp-range': S_ACC.expRange = id; route(); break;
     case 'purchase-discount': purchaseDiscountSheet(id); break;
     case 'report-range': S.reportRange = id; route(); break;
     case 'order-open': go('#/order/' + id); break;
-    case 'order-new': S.cart = []; S.customerId = null; go('#/order/new'); break;
+    case 'order-new': S.cart = []; S.customerId = null; S.editOrderId = null; S.meta = { delivery: 0, discount: 0, notes: '', payment: 'cash' }; S.addSearch = ''; go('#/order/new'); break;
+    case 'order-edit': {
+      const o = DB.data.orders.find((x) => x.id === id);
+      if (!o) break;
+      S.editOrderId = id;
+      S.customerId = o.customer_id;
+      S.cart = items(id).map((i) => ({ product_id: i.product_id, name: i.name, unit: i.unit, qty: Number(i.qty), unit_price: Number(i.unit_price), cost_price: Number(i.cost_price) }));
+      S.meta = { delivery: Number(o.delivery_fee || 0), discount: Number(o.discount || 0), notes: o.notes || '', payment: o.payment_type === 'credit' ? 'credit' : 'cash' };
+      S.addSearch = '';
+      go('#/order/new');
+      break;
+    }
     case 'invoice': go('#/invoice/' + id); break;
     case 'print': window.print(); break;
     case 'cart-add': {
