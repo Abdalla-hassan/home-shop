@@ -324,6 +324,7 @@ function viewInvoice(id) {
       <div class="invoice-sheet">
         <div class="inv-head">
           <div>
+            <img class="inv-logo" src="assets/logo.svg" alt="${esc(BIZ.name)}">
             <div class="name">${esc(BIZ.name)}</div>
             <div class="tag">${esc(BIZ.tagline)}</div>
             ${BIZ.phone ? `<div class="tag">${esc(BIZ.phone)}</div>` : ''}
