@@ -166,7 +166,9 @@ function viewStatement(kind, id) {
   const sumPay = rows.reduce((a, l) => a + (l.pay || 0), 0);
   const closing = Math.round(run * 100) / 100;
   const cur = Math.round(Number(built.auth) * 100) / 100;
-  const curLabel = isCustomer ? (cur > 0 ? 'مستحق عليه' : 'مسدد') : (cur > 0 ? 'له عندنا' : (cur < 0 ? 'رصيد لنا عنده' : 'مسدد'));
+  const curLabel = cur > 0
+    ? (isCustomer ? 'مستحق عليه' : 'له عندنا')
+    : (cur < 0 ? (isCustomer ? 'رصيد له عندنا' : 'رصيد لنا عنده') : 'الرصيد');
 
   /* ---------- تجميع شهري + أرقام المجاميع ---------- */
   const mode = S_STMT.mode === 'summary' ? 'summary' : 'detail';
