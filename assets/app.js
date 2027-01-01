@@ -61,6 +61,8 @@ const ICON = {
   shield: '<svg viewBox="0 0 24 24"><path d="M12 3.5l7 2.5v6c0 4.2-3 7.4-7 8.5-4-1.1-7-4.3-7-8.5V6z"/><path d="M9 12l2 2 4-4"/></svg>',
   lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>',
   out: '<svg viewBox="0 0 24 24"><path d="M14 5h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4"/><path d="M11 8l-4 4 4 4M7 12h9"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M7.5 5.2v13.6L19 12z"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M4.5 7h15"/><path d="M9.5 7V5h5v2"/><path d="M6.5 7l1 12.5a1 1 0 0 0 1 .9h7a1 1 0 0 0 1-.9L17.5 7"/><path d="M10.5 11v6M13.5 11v6"/></svg>'
 };
 
@@ -344,7 +346,7 @@ function statsFor(range) {
   const items_count = live.reduce((a, o) => a + items(o.id).reduce((b, i) => b + Number(i.qty), 0), 0);
   return { sales, gross, cogs, expenses: exp, discounts: disc, profit: gross - exp, count, items_count, avg: count ? sales / count : 0 };
 }
-const lowStock = () => DB.data.products.filter((p) => Number(p.stock_qty) <= Number(p.low_stock_at || 0));
+const lowStock = () => DB.data.products.filter((p) => p.is_active !== false && Number(p.stock_qty) <= Number(p.low_stock_at || 0));
 
 /* ---------------- الرئيسية ---------------- */
 function viewHome() {
