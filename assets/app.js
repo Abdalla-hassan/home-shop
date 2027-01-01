@@ -17,7 +17,7 @@ const qtyStep = (unit) => (WEIGHT_UNIT.test(String(unit || '')) ? 0.25 : 1);
 const qtyStepAttr = (unit) => (WEIGHT_UNIT.test(String(unit || '')) ? 0.125 : 1);
 const roundQty = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
 const roundMoney = (n) => Math.round((Number(n) || 0) * 100) / 100;
-const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const todayISO = () => localISO();
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const DAYS = ['الأحد', 'الاتنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 function fmtDate(iso) {
