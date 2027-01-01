@@ -304,6 +304,9 @@ a { color: var(--brand); text-decoration: none; }
   .sticky-cta { background: #FFFFFF; }
   .topnav { background: #FAF6F1; }
   .dtable thead th { box-shadow: inset 0 -1px 0 var(--line); }
+  /* ظلال أخف على الموبايل — الظل الكبير بيتعاد رسمه مع كل سكرول */
+  .card, .list, .stat, .invoice-sheet, .stmt-head { box-shadow: var(--shadow-1); }
+  .row { box-shadow: none; }
   /* جدول طويل على الموبايل: من غير سكرول جوه سكرول — الصفحة هي اللي بتسكرول */
   .table-wrap.flow { max-height: none; overflow: visible; }
   .table-wrap.flow .dtable thead th { top: calc(var(--appbar-h, 62px) + 57px); z-index: 4; }
