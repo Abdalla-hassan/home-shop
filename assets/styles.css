@@ -409,3 +409,13 @@ a { color: var(--brand); text-decoration: none; }
 }
 .drawer .side-link svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .drawer .side-link.active { background: var(--brand-soft, #f6ece6); color: var(--brand, #8A4B2A); }
+
+
+/* ---- جدول الأصناف ---- */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 14px; background: var(--surface, #fff); }
+.dtable { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+.dtable th, .dtable td { padding: 9px 10px; text-align: start; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.dtable thead th { background: var(--surface-2, #f7f1ea); font-size: 12px; color: var(--ink-2, #6b5647); position: sticky; top: 0; }
+.dtable tbody tr:active { background: var(--brand-soft, #f6ece6); }
+.dtable tfoot th { background: var(--surface-2, #f7f1ea); font-size: 12px; }
+.dtable .num { font-variant-numeric: tabular-nums; }
