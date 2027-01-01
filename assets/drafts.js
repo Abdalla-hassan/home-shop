@@ -82,6 +82,12 @@ function draftRestore(kind) {
   st.draftInfo = { ts: p.ts || Date.now(), n: p.cart.length };
 }
 
+function draftQtyLabel(n) {
+  if (n === 1) return 'صنف واحد';
+  if (n === 2) return 'صنفين';
+  return nfmt(n) + ' أصناف';
+}
+
 function draftWhen(ts) {
   try {
     return new Date(ts).toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -96,7 +102,7 @@ function draftBannerHtml(kind) {
   try { total = kind === 'purchase' ? purchaseTotals().total : cartTotals().total; } catch (e) {}
   return `<div class="card" id="draft-banner" style="border-color:#E7D3B8;background:#FFF8EE">
     <div style="font-weight:700;font-size:14px">مسودة محفوظة — كمّل من حيث ما وقفت</div>
-    <div class="tiny muted" style="margin-top:3px">${esc(draftWhen(info.ts))} • ${nfmt(info.n)} صنف • ${money(total)}</div>
+    <div class="tiny muted" style="margin-top:3px">${esc(draftWhen(info.ts))} • ${draftQtyLabel(info.n)} • ${money(total)}</div>
     <div class="btn-row" style="margin-top:10px">
       <button class="btn btn-sm btn-primary" style="flex:0 0 auto;min-width:0" data-act="draft-keep">كمّل الفاتورة</button>
       <button class="btn btn-sm" style="flex:0 0 auto;min-width:0" data-act="draft-new">ابدأ جديدة</button>
@@ -130,7 +136,7 @@ function askLeave(href) {
   if (!g) return false;
   const label = g.kind === 'purchase' ? 'فاتورة المشتريات' : 'الفاتورة';
   openSheet('تسيب ' + label + '؟', `
-    <p class="tiny muted" style="margin-bottom:12px">فيها ${nfmt(g.n)} صنف لسه ما اتحفظتش. عملتلك مسودة محفوظة على الجهاز — هتلاقيها زي ما هي لما ترجع للشاشة.</p>
+    <p class="tiny muted" style="margin-bottom:12px">فيها ${draftQtyLabel(g.n)} لسه ما اتحفظتش. عملتلك مسودة محفوظة على الجهاز — هتلاقيها زي ما هي لما ترجع للشاشة.</p>
     <button class="btn btn-primary btn-block" data-act="draft-stay">أكمل الفاتورة</button>
     <button class="btn btn-block" style="margin-top:8px" data-act="draft-leave" data-href="${esc(href || '')}">اخرج (المسودة محفوظة)</button>
   `);
