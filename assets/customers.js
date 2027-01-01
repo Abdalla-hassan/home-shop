@@ -348,6 +348,29 @@ document.addEventListener('click', async (e) => {
     case 'pick-cust': S.customerId = id; closeSheet(); route(); break;
     case 'orders-filter': S.orderFilter = id; route(); break;
     case 'orders-reserved': closeDrawer(); S.orderFilter = 'reserved'; go('#/orders'); break;
+    case 'draft-keep': {
+      const k = currentDraftKind();
+      if (k) { const st = draftState(k); if (st) st.draftInfo = null; }
+      route(); toast('كمّل الفاتورة ✓');
+      break;
+    }
+    case 'draft-new': {
+      const k = currentDraftKind();
+      if (k) draftReset(k);
+      route(); toast('فاتورة جديدة');
+      break;
+    }
+    case 'draft-stay': closeSheet(); break;
+    case 'draft-leave': {
+      const k = currentDraftKind();
+      if (k) draftTouch(k, true);
+      window.__leaveOk = true;
+      const href = el.dataset.href;
+      closeSheet();
+      if (href) go(href); else if (history.length > 1) history.back(); else go('#/');
+      setTimeout(() => { window.__leaveOk = false; }, 300);
+      break;
+    }
     case 'pay-type': S.meta.payment = id; route(); break;
     case 'acc-tab': S_ACC.tab = id; route(); break;
     case 'stmt-customer': go('#/statement/customer/' + id); break;
@@ -456,6 +479,7 @@ document.addEventListener('click', async (e) => {
     case 'order-cancel': {
       const backTo = S.editOrderId ? ('#/order/' + S.editOrderId) : '#/orders';
       S.cart = []; S.customerId = null; S.addSearch = ''; S.draft = {}; S.editOrderId = null;
+      if (typeof draftClear === 'function') draftClear('order');
       S.meta = { delivery: 0, discount: 0, notes: '', payment: 'cash' };
       go(backTo); toast('اتلغى — مفيش حاجة اتحفظت');
       break;
@@ -463,6 +487,7 @@ document.addEventListener('click', async (e) => {
     case 'pur-cancel': {
       const backTo = S_PUR.editId ? ('#/purchase/' + S_PUR.editId) : '#/purchases';
       S_PUR.cart = []; S_PUR.supplierId = null; S_PUR.draft = {}; S_PUR.editId = null;
+      if (typeof draftClear === 'function') draftClear('purchase');
       S_PUR.meta = { discount: 0, payment: 'cash', notes: '' };
       go(backTo); toast('اتلغى — مفيش حاجة اتحفظت');
       break;
@@ -562,6 +587,12 @@ document.addEventListener('submit', async (e) => {
       const pid = p.id || ((DB.data.products.find((x) => x.name === p.name) || {}).id);
       closeSheet();
       if (isNew && typeof S !== 'undefined' && S.addSearch) S.addSearch = '';
+      const pr = DB.data.products.find((x) => x.id === pid);
+      if (pr) {
+        if (typeof S !== 'undefined' && S.cart) S.cart.forEach((c) => { if (c.product_id === pid) { c.name = pr.name; c.unit = pr.unit; c.cost_price = Number(pr.cost_price); } });
+        if (typeof S_PUR !== 'undefined' && S_PUR.cart) S_PUR.cart.forEach((c) => { if (c.product_id === pid) { c.name = pr.name; c.unit = pr.unit; } });
+        if (typeof draftTouch === 'function') { draftTouch('order', true); draftTouch('purchase', true); }
+      }
       route();
       if (isNew) { highlightNewProduct(pid); toast('اتضاف الصنف — اختاره من القائمة ✓'); }
       else toast('اتحفظ ✓');
@@ -643,6 +674,7 @@ const drawerBackdrop = document.querySelector('#drawer-backdrop');
 if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeDrawer);
 $('#sheet-backdrop').addEventListener('click', closeSheet);
 $('#back-btn').addEventListener('click', () => {
+  if (typeof draftGuard === 'function' && draftGuard()) { askLeave(''); return; }
   if (history.length > 1) history.back(); else go('#/');
 });
 $('#top-action').addEventListener('click', () => {});
