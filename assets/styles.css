@@ -139,7 +139,8 @@ a { color: var(--brand); text-decoration: none; }
 }
 .nav-chip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .nav-chip.active { background: var(--brand); border-color: var(--brand); color: #fff; }
-.nav-sep { flex: 0 0 auto; width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+.nav-sep { flex: 0 0 auto; width: 1px; height: 24px; background: #ddcbb9; margin: 0 8px; border-radius: 1px; }
+#topnav .nav-chip[data-href="#/"].active { background: var(--brand); }
 
 /* ---------- كروت ---------- */
 .card {
