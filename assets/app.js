@@ -443,7 +443,8 @@ async function openPrintPage(sel, title) {
   try { css = await fetch('assets/styles.css').then((r) => r.text()); } catch (e) {}
   const html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
     + '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title || 'فاتورة') + '</title>'
-    + '<style>' + css + '\nbody{background:#fff;padding:10px}.invoice-sheet{box-shadow:none;border:1px solid #ddd}'
+    + '<style>' + css + '\nhtml,body{max-width:100%;overflow-x:hidden;margin:0}'
+    + 'body{background:#fff;padding:8px}.invoice-sheet{box-shadow:none;border:1px solid #ddd;width:100%;max-width:100%;padding:12px}'
     + '.p-doc{padding:0}@media print{@page{size:A5;margin:8mm}}</style></head><body>'
     + '<div class="p-doc">' + clone.outerHTML + '</div>'
     + '<p style="font-family:Cairo,sans-serif;font-size:13px;text-align:center;color:#666;margin-top:14px">من قائمة المتصفح اختار «مشاركة» أو «طباعة» لتحفظها PDF أو تبعتـها.</p>'
