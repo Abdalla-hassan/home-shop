@@ -7,7 +7,7 @@ function customersDue() {
   return DB.data.customers
     .filter((c) => !c.is_default)
     .map((c) => {
-      const os = DB.data.orders.filter((o) => o.customer_id === c.id && o.status !== 'canceled');
+      const os = DB.data.orders.filter((o) => o.customer_id === c.id && isSale(o));
       const total = os.reduce((a, o) => a + Number(o.total), 0);
       const paid = os.reduce((a, o) => a + Number(o.paid || 0), 0);
       return { c, total, paid, due: total - paid, count: os.length };
@@ -36,10 +36,10 @@ function viewAccounts() {
     </div>
 
     <div style="display:flex;gap:8px;align-items:center;margin-top:14px">
-      <div class="segmented" style="flex:1;padding-bottom:0">
+      ${location.hash.startsWith('#/suppliers') ? '' : `<div class="segmented" style="flex:1;padding-bottom:0">
         <button class="chip ${tab === 'customers' ? 'active' : ''}" data-act="acc-tab" data-id="customers">عملاء</button>
         <button class="chip ${tab === 'suppliers' ? 'active' : ''}" data-act="acc-tab" data-id="suppliers">موردين</button>
-      </div>
+      </div>`}
       <button class="btn btn-sm" data-act="go" data-href="#/expenses">المصروفات</button>
       <button class="btn btn-sm" data-act="go" data-href="#/backup">نسخة احتياطية</button>
     </div>
@@ -81,8 +81,8 @@ function customerStatement(id) {
   if (!c) return;
   const os = DB.data.orders.filter((o) => o.customer_id === id).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
   const pays = (DB.data.payments || []).filter((p) => p.party_type === 'customer' && p.party_id === id);
-  const total = os.filter((o) => o.status !== 'canceled').reduce((a, o) => a + Number(o.total), 0);
-  const paid = os.filter((o) => o.status !== 'canceled').reduce((a, o) => a + Number(o.paid || 0), 0);
+  const total = os.filter((o) => isSale(o)).reduce((a, o) => a + Number(o.total), 0);
+  const paid = os.filter((o) => isSale(o)).reduce((a, o) => a + Number(o.paid || 0), 0);
 
   openSheet('كشف حساب — ' + c.name, `
     <div class="stats" style="margin-bottom:14px">
