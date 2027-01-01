@@ -130,6 +130,9 @@ function viewProducts() {
 
   const html = `
     <div class="search">${ICON.search}<input id="prod-search" placeholder="دوّر على صنف…" value="${esc(S_PROD.search)}"></div>
+    <div class="btn-row" style="margin-bottom:10px">
+      <button class="btn btn-sm" data-act="export-products">${ICON.download} تصدير Excel</button>
+    </div>
 
     <div class="table-wrap">
       <table class="dtable">
