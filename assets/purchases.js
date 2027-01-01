@@ -351,6 +351,21 @@ function purchaseInvoiceReturnSheet(purchaseId) {
 }
 
 async function savePurchase() {
+  // منع الحفظ مرتين من دوسة مزدوجة (ده كان بيعمل فاتورة مكررة)
+  if (S_PUR.saving) return;
+  S_PUR.saving = true;
+  const btn = document.querySelector('[data-act="pur-save"]');
+  if (btn) { btn.disabled = true; btn.dataset.wasDisabled = '0'; }
+  try {
+    await savePurchaseNow();
+  } finally {
+    S_PUR.saving = false;
+    const b2 = document.querySelector('[data-act="pur-save"]');
+    if (b2 && S_PUR.cart.length) b2.disabled = false;
+  }
+}
+
+async function savePurchaseNow() {
   S_PUR.cart = S_PUR.cart.filter((c) => Number(c.qty) > 0);
   if (!S_PUR.cart.length) return toast('ضيف صنف واحد على الأقل');
   const t = purchaseTotals();
