@@ -634,3 +634,16 @@ body.printing-doc .p-doc .doc-only { display: block; }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .btn-row > .btn { flex: 1 1 0; min-width: 140px; justify-content: center; }
 .btn-row > .segmented { flex: 1 1 100%; }
+
+/* ---- QR جروب واتساب في الفاتورة ---- */
+.inv-qr {
+  display: flex; flex-direction: column; align-items: center; gap: 1.5mm;
+  margin-top: 10px; padding-top: 8px; border-top: 1px dashed #E3D3C4;
+}
+.inv-qr img { width: 20mm; height: 20mm; display: block; }
+.inv-qr div { font-size: 9pt; color: #4a3a2e; font-weight: 700; text-align: center; }
+@media print {
+  .inv-qr { break-inside: avoid; }
+  .inv-qr img { width: 20mm !important; height: 20mm !important; }
+  .inv-qr div { font-size: 9pt !important; }
+}
