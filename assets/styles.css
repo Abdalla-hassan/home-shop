@@ -597,3 +597,7 @@ body.printing-doc .p-doc .list { box-shadow: none; border: 1px solid #ddd; }
   body.printing-doc .p-doc { page: docpage; max-width: none; }
   body.printing-doc .p-doc .card, body.printing-doc .p-doc .list { border-color: #bbb !important; }
 }
+
+.doc-only { display: none; }
+body.printing-doc .p-doc .doc-only { display: block; }
+@media print { body.printing-doc .p-doc .doc-only { display: block; } }
