@@ -100,25 +100,35 @@ function supplierStmtLines(sid) {
   });
 
   const paidOnSup = Number(sup.paid || 0);
-  if (pays.length) {
-    pays.forEach((p) => lines.push({ date: stmtDay(p.created_at), ts: stmtDay(p.created_at), type: 'pay', label: 'دفعة' + (p.note ? ' — ' + p.note : ''), way: 'كاش', charge: 0, pay: Number(p.amount) }));
-    const rest = Math.round((paidOnSup - pays.reduce((a, p) => a + Number(p.amount), 0)) * 100) / 100;
-    if (rest > 0.01) {
-      const first = lines.length ? lines.map((l) => l.date).sort()[0] : stmtDay(new Date().toISOString());
-      lines.push({ date: first, ts: first, seq: 900000, type: 'pay', label: 'مدفوع للمورد', way: 'كاش', charge: 0, pay: rest });
-    }
-  } else if (paidOnSup > 0.01) {
-    const first = lines.length ? lines.map((l) => l.date).sort()[0] : stmtDay(new Date().toISOString());
-    lines.push({ date: first, ts: first, seq: 900000, type: 'pay', label: 'مدفوع للمورد', way: 'كاش', charge: 0, pay: paidOnSup });
+  const r2 = (n) => Math.round(n * 100) / 100;
+  const invTotal = r2(purs.reduce((a, p) => a + Number(p.total || 0), 0));
+  const invPaid = r2(purs.reduce((a, p) => a + Number(p.paid || 0), 0));
+  const paysSum = r2(pays.reduce((a, p) => a + Number(p.amount || 0), 0));
+  const firstDay = () => (lines.length ? lines.map((l) => l.date).sort()[0] : stmtDay(new Date().toISOString()));
+
+  pays.forEach((p) => lines.push({ date: stmtDay(p.created_at), ts: stmtDay(p.created_at), type: 'pay', label: 'دفعة' + (p.note ? ' — ' + p.note : ''), way: 'كاش', charge: 0, pay: Number(p.amount) }));
+
+  // المدفوع للمورد اللي مش مربوط بفاتورة مفصّلة (اللي اتدفع مع الفواتير الكاش متسجل جوه الفاتورة نفسها)
+  const rest = r2(paidOnSup - invPaid - paysSum);
+  if (rest > 0.01) {
+    lines.push({ date: firstDay(), ts: firstDay(), seq: 900000, type: 'pay', label: 'مدفوع للمورد', way: 'كاش', charge: 0, pay: rest });
   }
 
-  const auth = Math.round((Number(sup.total_purchases || 0) - paidOnSup) * 100) / 100;
-  const computed = Math.round(lines.reduce((a, l) => a + (l.charge || 0) - (l.pay || 0), 0) * 100) / 100;
-  const gap = Math.round((auth - computed) * 100) / 100;
-  if (Math.abs(gap) > 0.01) {
-    const first = lines.length ? lines.map((l) => l.date).sort()[0] : stmtDay(new Date().toISOString());
-    lines.push({ date: first, ts: first, type: 'adjust', label: 'رصيد مرحّل / تسوية', way: '—', charge: gap > 0 ? gap : 0, pay: gap < 0 ? -gap : 0 });
+  if (purs.length) {
+    // مشتريات قديمة مسجلة في إجمالي المورد بس، من غير فاتورة مفصّلة
+    const opening = r2(Number(sup.total_purchases || 0) - invTotal);
+    if (opening > 0.01) {
+      lines.push({ date: firstDay(), ts: firstDay(), seq: 890000, type: 'adjust', label: 'رصيد مرحّل', way: '—', charge: opening, pay: 0 });
+    }
+  } else {
+    const auth0 = r2(Number(sup.total_purchases || 0) - paidOnSup);
+    const computed0 = r2(lines.reduce((a, l) => a + (l.charge || 0) - (l.pay || 0), 0));
+    const gap = r2(auth0 - computed0);
+    if (Math.abs(gap) > 0.01) {
+      lines.push({ date: firstDay(), ts: firstDay(), type: 'adjust', label: 'رصيد مرحّل / تسوية', way: '—', charge: gap > 0 ? gap : 0, pay: gap < 0 ? -gap : 0 });
+    }
   }
+  const auth = r2(Number(sup.total_purchases || 0) - paidOnSup);
   return { lines, auth };
 }
 
