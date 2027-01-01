@@ -203,6 +203,20 @@ document.addEventListener('click', async (e) => {
     case 'pay-customer-new': payPartyPicker('customer'); break;
     case 'pay-supplier-new': payPartyPicker('supplier'); break;
     case 'pay-party': { const [t, pid] = String(id).split(':'); quickPaySheet(t, pid); break; }
+    case 'pay-open': payEditSheet(id); break;
+    case 'pay-delete': {
+      if (!confirm('تلغي الدفعة؟ الأرصدة هترجع زي ما كانت قبلها.')) break;
+      try {
+        await DB.deletePayment(id);
+        closeSheet();
+        route();
+        toast('اتلغت الدفعة ورجعت الأرصدة ✓');
+      } catch (err) {
+        toast('مش قدر يلغي: ' + String((err && err.message) || err).slice(0, 60));
+      }
+      break;
+    }
+    case 'payments-open': go('#/payments'); break;
     case 'stmt-print-close': closePrintPreview(); break;
     case 'stmt-reset': S_STMT.from = ''; S_STMT.to = ''; S_STMT.type = 'all'; route(); break;
     case 'stmt-quick': {
@@ -416,6 +430,17 @@ document.addEventListener('submit', async (e) => {
       await DB.addPurchaseReturn(f.get('supplier_id'), f.get('supplier_name'), f.get('product_id'), Number(f.get('qty')) || 0, f.get('reason') || '');
       closeSheet(); route(); toast('اتسجل مرتجع المشتريات ✓');
     }
+    if (kind === 'pay-edit') {
+      const pid = f.get('id');
+      const amount = Number(f.get('amount'));
+      if (!(amount > 0)) { toast('اكتب مبلغ صحيح'); return; }
+      await DB.updatePayment(pid, { amount, date: f.get('date') || null, method: f.get('method') || 'cash', note: f.get('note') || '' });
+      closeSheet();
+      route();
+      toast('اتعدّلت الدفعة ✓');
+      return;
+    }
+
     if (kind === 'pay-customer' || kind === 'pay-supplier') {
       const amount = Number(f.get('amount')) || 0;
       if (amount <= 0) { toast('اكتب مبلغ صحيح'); return; }
