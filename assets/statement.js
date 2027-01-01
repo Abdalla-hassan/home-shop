@@ -200,10 +200,13 @@ function viewStatement(kind, id) {
       </div>
     </div>
 
-    <div class="stats" style="margin-top:10px">
+    <div class="stats stats-two" style="margin-top:10px">
       <div class="stat"><div class="k">${isCustomer ? 'إجمالي عليه' : 'إجمالي المشتريات'}</div><div class="v num">${money0(sumCharge)}</div><div class="foot">في الفترة</div></div>
       <div class="stat"><div class="k">إجمالي مدفوع</div><div class="v num" style="color:var(--green)">${money0(sumPay)}</div><div class="foot">في الفترة</div></div>
-      <div class="stat" style="grid-column:1/-1"><div class="k">الرصيد آخر الفترة</div><div class="v num" style="color:${closing > 0 ? 'var(--red)' : 'var(--green)'}">${money0(Math.abs(closing))} <span class="tiny muted">${closing > 0 ? (isCustomer ? 'عليه' : 'له') : (closing < 0 ? (isCustomer ? 'له' : 'له عندنا') : '')}</span></div><div class="foot">${S_STMT.from ? 'رصيد افتتاحي ' + money0(opening) : ''}</div></div>
+    </div>
+    <div class="stmt-balance">
+      <span class="k">الرصيد آخر الفترة${S_STMT.from ? ' — رصيد افتتاحي ' + money0(opening) : ''}</span>
+      <b class="num" style="color:${closing > 0 ? 'var(--red)' : 'var(--green)'}">${money0(Math.abs(closing))} <span class="tiny muted">${closing > 0 ? (isCustomer ? 'عليه' : 'له') : (closing < 0 ? (isCustomer ? 'له' : 'له عندنا') : '')}</span></b>
     </div>
 
     <div class="section-head"><h2>الحركات</h2><span class="tiny muted">${view.length} حركة</span></div>
