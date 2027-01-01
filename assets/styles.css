@@ -391,7 +391,7 @@ a { color: var(--brand); text-decoration: none; }
 
 
 /* ---- القائمة الجانبية على الموبايل ---- */
-.menu-btn { display: inline-flex; }
+.menu-btn { display: inline-flex; order: -1; }
 @media (min-width: 960px) { .menu-btn { display: none; } }
 .drawer-backdrop { position: fixed; inset: 0; background: rgba(20,12,8,.42); z-index: 60; }
 .drawer {
