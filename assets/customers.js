@@ -48,6 +48,26 @@ function customerSheet(id) {
 }
 
 /* ---------------- التقرير ---------------- */
+function viewPassword() {
+  const email = (DB.user && DB.user.email) || '';
+  const html = `
+    <div class="card">
+      <div class="tiny muted">الحساب الحالي</div>
+      <div style="font-weight:700;direction:ltr;text-align:end">${esc(email)}</div>
+    </div>
+    <form data-form="password">
+      <div class="card" style="margin-top:14px">
+        <label class="field"><span>كلمة السر الحالية</span><input name="current" type="password" dir="ltr" required autocomplete="current-password"></label>
+        <label class="field"><span>كلمة السر الجديدة</span><input name="next" type="password" dir="ltr" required minlength="6" autocomplete="new-password"></label>
+        <label class="field" style="margin-bottom:0"><span>تأكيد كلمة السر الجديدة</span><input name="confirm" type="password" dir="ltr" required minlength="6" autocomplete="new-password"></label>
+      </div>
+      <p class="tiny muted" style="margin:10px 2px">6 حروف على الأقل. بعد الحفظ هتفضل داخل عادي بكلمة السر الجديدة.</p>
+      <button class="btn btn-primary btn-block" type="submit">تغيير كلمة السر</button>
+    </form>
+  `;
+  return { title: 'تغيير كلمة السر', html, back: true };
+}
+
 function viewReports() {
   const r = S.reportRange;
   const st = statsFor(r);
@@ -146,7 +166,7 @@ document.addEventListener('click', async (e) => {
   const id = el.dataset.id;
 
   switch (act) {
-    case 'go': go(el.dataset.href); break;
+    case 'go': closeDrawer(); go(el.dataset.href); break;
     case 'product-new': productSheet(null); break;
     case 'product-edit': productSheet(id); break;
     case 'product-del':
@@ -349,6 +369,14 @@ document.addEventListener('submit', async (e) => {
       await DB.addPayment(kind === 'pay-customer' ? 'customer' : 'supplier', f.get('party_id'), f.get('party_name'), amount, f.get('note') || '');
       closeSheet(); route(); toast('اتسجلت الدفعة ✓');
     }
+    if (kind === 'password') {
+      const cur = f.get('current'), nxt = f.get('next'), cnf = f.get('confirm');
+      if (nxt !== cnf) { toast('كلمة السر الجديدة وتأكيدها مش زي بعض'); return; }
+      if (String(nxt).length < 6) { toast('كلمة السر لازم 6 حروف على الأقل'); return; }
+      await DB.changePassword(cur, nxt);
+      route(); toast('اتغيرت كلمة السر ✓');
+      return;
+    }
     if (kind === 'supplier') {
       const sp = { id: f.get('id') || null, name: f.get('name').trim(), phone: f.get('phone').trim(), items: f.get('items').trim(), notes: f.get('notes').trim() };
       if (!sp.name) { toast('اكتب اسم المورد'); return; }
@@ -369,6 +397,12 @@ document.addEventListener('submit', async (e) => {
 });
 
 $('#sheet-close').addEventListener('click', closeSheet);
+const menuBtn = document.querySelector('#menu-btn');
+if (menuBtn) menuBtn.addEventListener('click', openDrawer);
+const drawerClose = document.querySelector('#drawer-close');
+if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
+const drawerBackdrop = document.querySelector('#drawer-backdrop');
+if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeDrawer);
 $('#sheet-backdrop').addEventListener('click', closeSheet);
 $('#back-btn').addEventListener('click', () => {
   if (history.length > 1) history.back(); else go('#/');
