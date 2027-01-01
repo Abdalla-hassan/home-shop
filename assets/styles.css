@@ -647,3 +647,10 @@ body.printing-doc .p-doc .doc-only { display: block; }
   .inv-qr img { width: 20mm !important; height: 20mm !important; }
   .inv-qr div { font-size: 9pt !important; }
 }
+
+/* ---- اللوجو ---- */
+.brand-logo { width: 34px; height: 34px; border-radius: 50%; display: block; flex: 0 0 auto; }
+.appbar .appbar-title { display: flex; align-items: center; gap: 10px; }
+.inv-head .inv-logo { width: 18mm; height: 18mm; border-radius: 50%; display: block; margin-bottom: 3px; }
+@media print { .inv-head .inv-logo { width: 16mm !important; height: 16mm !important; } }
+@media (min-width: 960px) { .brand-logo { width: 38px; height: 38px; } }
