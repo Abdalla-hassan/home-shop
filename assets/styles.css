@@ -629,3 +629,8 @@ body.printing-doc .p-doc .doc-only { display: block; }
 #drawer-links .nav-standalone .nav-chip { width: 100%; justify-content: flex-start; padding: 11px 12px; border-radius: 12px; font-size: 15px; }
 #drawer-links .nav-standalone .nav-chip svg { width: 19px; height: 19px; }
 #drawer-links .nav-standalone-sep { height: 1px; background: var(--line); margin: 8px 12px; }
+
+/* صف أزرار مرتب */
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn-row > .btn { flex: 1 1 0; min-width: 140px; justify-content: center; }
+.btn-row > .segmented { flex: 1 1 100%; }
