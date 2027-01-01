@@ -303,7 +303,7 @@ function buildStmtPrint(d) {
 
 function printStatement() {
   const d = S_STMT.last;
-  if (!d) { window.print(); return; }
+  if (!d || location.hash.indexOf('#/statement') !== 0) { window.print(); return; }
   const root = document.getElementById('print-root');
   root.innerHTML = '<button class="btn btn-sm print-close no-print" data-act="stmt-print-close">إغلاق المعاينة</button>' + buildStmtPrint(d);
   document.body.classList.add('printing-stmt');
