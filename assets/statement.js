@@ -217,6 +217,7 @@ function viewStatement(kind, id) {
         <div style="text-align:end">
           <div class="tiny muted">${curLabel}</div>
           <div class="num" style="font-size:20px;font-weight:800;color:${cur > 0 ? 'var(--red)' : 'var(--green)'}">${money0(Math.abs(cur))}</div>
+          ${cur === 0 ? '<div class="tiny muted">مسدد</div>' : ''}
         </div>
       </div>
       <div class="tiny muted" style="margin-top:8px">الفترة: ${period} • ${view.length} حركة</div>
