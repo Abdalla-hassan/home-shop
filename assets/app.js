@@ -410,6 +410,15 @@ function productSheet(id) {
   `);
 }
 
+function printMenu(sel, title) {
+  openSheet('طباعة', `
+    <p class="tiny muted" style="margin-bottom:12px">اختار: تطبع على الطابعة، ولا تحفظ نسخة PDF على الجهاز.</p>
+    <button class="btn btn-primary btn-block" data-act="print-now" data-target="${esc(sel)}" data-title="${esc(title || '')}" style="margin-bottom:8px">${ICON.print} طباعة على الطابعة</button>
+    <button class="btn btn-block" data-act="print-pdf" data-target="${esc(sel)}" data-title="${esc(title || '')}">حفظ PDF</button>
+    <button class="btn btn-block" data-act="print-share" data-target="${esc(sel)}" data-title="${esc(title || '')}" style="margin-top:8px">نسخة للمشاركة (تاب جديد)</button>
+  `);
+}
+
 function printDoc(sel) {
   const node = document.querySelector(sel);
   const root = document.getElementById('print-root');
