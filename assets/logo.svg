@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="38%" cy="28%" r="85%">
+      <stop offset="0%" stop-color="#7A4225"/>
+      <stop offset="60%" stop-color="#5A2F1B"/>
+      <stop offset="100%" stop-color="#3F1F10"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="256" r="256" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="232" fill="none" stroke="#D9A96B" stroke-width="4" opacity="0.9"/>
+  <text x="256" y="196" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="92" fill="#F3E3C3">Coco</text>
+  <text x="256" y="286" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="92" fill="#F3E3C3">Crush</text>
+  <g>
+    <rect x="166" y="322" width="180" height="104" rx="14" fill="#8A4B2A" stroke="#D9A96B" stroke-width="4"/>
+    <g stroke="#D9A96B" stroke-width="3" opacity="0.85">
+      <line x1="226" y1="330" x2="226" y2="418"/>
+      <line x1="286" y1="330" x2="286" y2="418"/>
+      <line x1="174" y1="374" x2="338" y2="374"/>
+    </g>
+  </g>
+</svg>
