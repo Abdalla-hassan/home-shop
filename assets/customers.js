@@ -378,6 +378,8 @@ document.addEventListener('click', async (e) => {
     case 'stmt-customer-pay': customerStatement(id); break;
     case 'stmt-supplier-pay': supplierStatement(id); break;
     case 'stmt-print': printStatement(); break;
+    case 'stmt-image': await shareStatementImage(); break;
+    case 'stmt-mode': S_STMT.mode = id === 'summary' ? 'summary' : 'detail'; route(); break;
     case 'pay-customer-new': payPartyPicker('customer'); break;
     case 'pay-supplier-new': payPartyPicker('supplier'); break;
     case 'pay-party': { const [t, pid] = String(id).split(':'); quickPaySheet(t, pid); break; }
@@ -396,13 +398,14 @@ document.addEventListener('click', async (e) => {
     }
     case 'payments-open': go('#/payments'); break;
     case 'stmt-print-close': closePrintPreview(); break;
-    case 'stmt-reset': S_STMT.from = ''; S_STMT.to = ''; S_STMT.type = 'all'; route(); break;
+    case 'stmt-reset': S_STMT.from = ''; S_STMT.to = ''; S_STMT.type = 'all'; S_STMT.quick = 'all'; route(); break;
     case 'stmt-quick': {
       const now = new Date();
       const iso = (d) => d.toISOString().slice(0, 10);
       if (id === 'all') { S_STMT.from = ''; S_STMT.to = ''; }
       else if (id === 'month') { S_STMT.from = iso(new Date(now.getFullYear(), now.getMonth(), 1)); S_STMT.to = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0)); }
       else { S_STMT.from = iso(new Date(now.getFullYear(), now.getMonth() - 1, 1)); S_STMT.to = iso(new Date(now.getFullYear(), now.getMonth(), 0)); }
+      S_STMT.quick = id;
       route(); break;
     }
     case 'sale-return': saleReturnSheet(id); break;
