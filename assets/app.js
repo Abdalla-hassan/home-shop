@@ -72,7 +72,9 @@ const S = {
   customerId: null,
   orderFilter: 'all',
   prodSearch: '',
-  reportRange: 'month'
+  reportRange: 'month',
+  reportFrom: '',
+  reportTo: ''
 };
 
 /* ---------------- الراوتر ---------------- */
@@ -85,7 +87,8 @@ const NAV = [
   { key: 'suppliers', label: 'الموردين', icon: ICON.users, href: '#/suppliers', group: 'money' },
   { key: 'purchases', label: 'المشتريات', icon: ICON.box, href: '#/purchases', group: 'money' },
   { key: 'accounts', label: 'الحسابات', icon: ICON.wallet, href: '#/accounts', group: 'money' },
-  { key: 'expenses', label: 'المصروفات', icon: ICON.chart, href: '#/expenses', group: 'money' }
+  { key: 'expenses', label: 'المصروفات', icon: ICON.chart, href: '#/expenses', group: 'money' },
+  { key: 'reports', label: 'التقارير', icon: ICON.chart, href: '#/reports', group: 'money' }
 ];
 const NAV_GROUPS = [
   { key: 'sell', label: 'البيع' },
@@ -189,7 +192,7 @@ function currentNavKey() {
   if (p.startsWith('/order')) return 'orders';
   if (p.startsWith('/product')) return 'products';
   if (p.startsWith('/customers')) return 'customers';
-  if (p.startsWith('/reports')) return 'home';
+  if (p.startsWith('/reports')) return 'reports';
   if (p.startsWith('/accounts')) return 'accounts';
   if (p.startsWith('/suppliers')) return 'suppliers';
   if (p.startsWith('/purchase')) return 'purchases';
@@ -327,12 +330,24 @@ function discountsIn(range) {
   return DB.data.orders.filter((o) => isSale(o) && inRange(o.order_date, range)).reduce((a, o) => a + Number(o.discount || 0), 0);
 }
 function inRange(iso, range) {
+  if (!iso) return false;
   const d = new Date(iso + 'T00:00:00');
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (range && typeof range === 'object') {
+    const day = String(iso).slice(0, 10);
+    if (range.from && day < range.from) return false;
+    if (range.to && day > range.to) return false;
+    return true;
+  }
   if (range === 'today') return d >= start;
   if (range === 'week') { const s = new Date(start); s.setDate(s.getDate() - 6); return d >= s; }
   if (range === 'month') return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  if (range === 'prev') {
+    const s = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const e = new Date(now.getFullYear(), now.getMonth(), 1);
+    return d >= s && d < e;
+  }
   return true;
 }
 function statsFor(range) {
