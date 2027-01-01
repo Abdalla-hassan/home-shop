@@ -382,6 +382,21 @@ function viewInvoice(id) {
 }
 
 async function saveOrder() {
+  // منع الحفظ مرتين من دوسة مزدوجة
+  if (S.saving) return;
+  S.saving = true;
+  const btn = document.querySelector('[data-act="save-order"]');
+  if (btn) btn.disabled = true;
+  try {
+    await saveOrderNow();
+  } finally {
+    S.saving = false;
+    const b2 = document.querySelector('[data-act="save-order"]');
+    if (b2 && S.cart.length) b2.disabled = false;
+  }
+}
+
+async function saveOrderNow() {
   S.cart = S.cart.filter((c) => Number(c.qty) > 0);
   if (!S.cart.length) return toast('ضيف صنف واحد على الأقل');
   const t = cartTotals();
