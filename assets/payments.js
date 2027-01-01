@@ -242,7 +242,7 @@ function expenseSheet() {
       <label class="field"><span>البيان</span><input name="note" placeholder="مثال: أكياس تغليف"></label>
       <div class="grid-2">
         <label class="field"><span>المبلغ</span><input name="amount" type="number" step="0.01" inputmode="decimal" required></label>
-        <label class="field"><span>التاريخ</span><input name="spent_at" type="date" value="${new Date().toISOString().slice(0, 10)}"></label>
+        <label class="field"><span>التاريخ</span><input name="spent_at" type="date" value="${localISO()}"></label>
       </div>
       <label class="field"><span>طريقة الدفع</span>
         <select name="method"><option value="cash">كاش</option><option value="transfer">تحويل</option></select>
