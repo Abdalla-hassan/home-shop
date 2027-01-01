@@ -484,6 +484,12 @@ async function openPrintPage(sel, title) {
   if (!node) return;
   const clone = node.cloneNode(true);
   clone.querySelectorAll('.no-print, button').forEach((b) => b.remove());
+  // الصفحة بتتفتح من blob: — لازم مسارات الصور تبقى مطلقة
+  const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  clone.querySelectorAll('img[src]').forEach((img) => {
+    const s = img.getAttribute('src') || '';
+    if (s && !/^(https?:|data:|blob:)/i.test(s)) img.setAttribute('src', new URL(s, base).href);
+  });
   let css = '';
   try { css = await fetch('assets/styles.css').then((r) => r.text()); } catch (e) {}
   const html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
