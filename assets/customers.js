@@ -198,6 +198,9 @@ document.addEventListener('click', async (e) => {
     case 'stmt-customer-pay': customerStatement(id); break;
     case 'stmt-supplier-pay': supplierStatement(id); break;
     case 'stmt-print': printStatement(); break;
+    case 'pay-customer-new': payPartyPicker('customer'); break;
+    case 'pay-supplier-new': payPartyPicker('supplier'); break;
+    case 'pay-party': { const [t, pid] = String(id).split(':'); quickPaySheet(t, pid); break; }
     case 'stmt-print-close': closePrintPreview(); break;
     case 'stmt-reset': S_STMT.from = ''; S_STMT.to = ''; S_STMT.type = 'all'; route(); break;
     case 'stmt-quick': {
