@@ -67,7 +67,7 @@ a { color: var(--brand); text-decoration: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* ---------- الهيكل ---------- */
-.shell { min-height: 100dvh; display: flex; flex-direction: column; }
+.shell { min-height: 100dvh; display: flex; flex-direction: column; --appbar-h: 62px; }
 
 .appbar {
   position: sticky; top: 0; z-index: 30;
@@ -98,12 +98,13 @@ a { color: var(--brand); text-decoration: none; }
 .icon-btn.brand { background: var(--brand); border-color: var(--brand); color: #fff; }
 
 .body { flex: 1; display: flex; }
-.view { flex: 1; min-width: 0; padding: 16px 16px calc(var(--tab-h) + 28px); }
+.view { flex: 1; min-width: 0; padding: 16px 16px 28px; }
 .view > * { animation: rise .22s ease both; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* ---------- التنقل ---------- */
 .tabbar {
+  display: none !important;
   position: fixed; bottom: 0; right: 0; left: 0; z-index: 40;
   display: grid; grid-template-columns: repeat(5, 1fr);
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
@@ -121,7 +122,24 @@ a { color: var(--brand); text-decoration: none; }
 .tab.active svg { stroke-width: 2.2; }
 .tab:active { background: var(--surface-2); }
 
-.sidebar { display: none; }
+.sidebar { display: none !important; }
+.topnav {
+  position: sticky; top: var(--appbar-h, 62px); z-index: 29;
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 12px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  background: rgba(250, 246, 241, .97); border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+.topnav::-webkit-scrollbar { display: none; }
+.nav-chip {
+  display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+  padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 600;
+  white-space: nowrap;
+}
+.nav-chip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.nav-chip.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+.nav-sep { flex: 0 0 auto; width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 
 /* ---------- كروت ---------- */
 .card {
@@ -351,6 +369,7 @@ a { color: var(--brand); text-decoration: none; }
 /* ---------- سطح المكتب ---------- */
 @media (min-width: 960px) {
   :root { --tab-h: 0px; }
+  .shell { --appbar-h: 78px; }
   .tabbar { display: none; }
   .appbar { padding: 18px 32px 14px; }
   .appbar h1 { font-size: 22px; }
@@ -373,7 +392,7 @@ a { color: var(--brand); text-decoration: none; }
   .side-link svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .side-link.active { background: var(--brand-soft); color: var(--brand); }
   .side-link:hover { background: var(--surface-2); }
-  .view { padding: 24px 32px 60px; max-width: 1080px; }
+  .view { padding: 20px 32px 60px; max-width: 1180px; }
   .stats { grid-template-columns: repeat(4, 1fr); }
   .stat.hero { grid-column: span 2; }
   .quick { grid-template-columns: repeat(3, 1fr); max-width: 520px; }
