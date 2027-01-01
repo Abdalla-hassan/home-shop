@@ -51,12 +51,14 @@ function viewPurchases() {
 }
 
 function viewPurchaseNew() {
+  if (typeof draftRestore === 'function') draftRestore('purchase');
   const sup = (DB.data.suppliers || []).find((x) => x.id === S_PUR.supplierId);
   const prods = DB.data.products.filter((p) => p.is_active !== false);
   const t = purchaseTotals();
   const editPur = S_PUR.editId ? (DB.data.purchases || []).find((p) => p.id === S_PUR.editId) : null;
 
   const html = `
+    ${typeof draftBannerHtml === 'function' ? draftBannerHtml('purchase') : ''}
     <div class="card">
       <div class="tiny muted" style="margin-bottom:6px">المورد</div>
       <button class="row" style="border:0;padding:0" data-act="pick-supplier">
@@ -92,6 +94,7 @@ function viewPurchaseNew() {
             <input class="pick-qty" data-id="${p.id}" type="number" step="${qtyStepAttr(p.unit)}" min="0.001" inputmode="decimal" value="${roundQty(pQty)}"
                    style="width:70px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
             <button class="btn btn-sm" style="margin-inline-start:auto" data-act="pur-add" data-id="${p.id}">${inCart ? 'تحديث' : ICON.plus + ' ضيف'}</button>
+            <button class="icon-btn" style="width:32px;height:32px" data-act="product-edit" data-id="${p.id}" title="تعديل الصنف" aria-label="تعديل الصنف">${ICON.edit}</button>
           </div>
         </div>`;
       }).join('')}
@@ -165,7 +168,7 @@ function purCartHtml() {
     ${S_PUR.cart.map((c) => `
       <div style="padding:10px 0;border-bottom:1px solid var(--line)">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
-          <div class="t">${esc(c.name)}</div>
+          <div class="t">${esc(c.name)} <button class="icon-btn" style="width:26px;height:26px;vertical-align:middle" data-act="product-edit" data-id="${c.product_id}" title="تعديل الصنف" aria-label="تعديل الصنف">${ICON.edit}</button></div>
           <div class="amt num" id="pamt-${c.product_id}">${money(c.qty * c.unit_cost)}</div>
         </div>
         <div class="s tiny muted" id="psum-${c.product_id}">${nfmt(c.qty)}${c.unit ? ' ' + esc(c.unit) : ''} × ${money(c.unit_cost)}</div>
@@ -384,6 +387,7 @@ async function savePurchaseNow() {
         notes: S_PUR.meta.notes || ''
       }, S_PUR.cart.map((c) => ({ product_id: c.product_id, name: c.name, qty: c.qty, unit_cost: c.unit_cost })));
       S_PUR.cart = []; S_PUR.supplierId = null; S_PUR.meta = { discount: 0, payment: 'cash', notes: '' }; S_PUR.editId = null;
+      if (typeof draftClear === 'function') draftClear('purchase');
       toast('التعديل اتحفظ ✓');
       location.hash = '#/purchase/' + (rec && rec.id ? rec.id : editId);
       setTimeout(route, 80);
@@ -400,6 +404,7 @@ async function savePurchaseNow() {
       notes: S_PUR.meta.notes || ''
     }, S_PUR.cart.map((c) => ({ product_id: c.product_id, name: c.name, qty: c.qty, unit_cost: c.unit_cost })));
     S_PUR.cart = []; S_PUR.supplierId = null; S_PUR.meta = { discount: 0, payment: 'cash', notes: '' };
+    if (typeof draftClear === 'function') draftClear('purchase');
     toast('الفاتورة اتحفظت ✓');
     location.hash = '#/purchase/' + rec.id;
     setTimeout(route, 80);
