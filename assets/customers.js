@@ -184,9 +184,36 @@ document.addEventListener('click', async (e) => {
     case 'product-edit': productSheet(id); break;
     case 'product-open': go('#/product/' + id); break;
     case 'led-reset': S_PROD.from = ''; S_PROD.to = ''; S_PROD.type = 'all'; S_PROD.supplier = 'all'; S_PROD.customer = 'all'; route(); break;
-    case 'product-del':
-      if (confirm('تحذف الصنف نهائي؟')) { await DB.deleteProduct(id); closeSheet(); route(); toast('اتحذف'); }
+    case 'sheet-close': closeSheet(); break;
+    case 'product-del': {
+      const prod = (DB.data.products || []).find((x) => x.id === id);
+      if (!prod) { toast('الصنف مش موجود'); break; }
+      const chk = productDeleteCheck(prod);
+      if (!chk.ok) {
+        openSheet('مش ممكن يتمسح', `
+          <div class="card" style="padding:12px;background:var(--surface-2);border:0;margin-bottom:10px">
+            <div style="font-weight:700;margin-bottom:6px">${esc(prod.name)}</div>
+            <div class="tiny muted">على الصنف حركات، فحذفه هيلخبط الأرصدة والتقارير.</div>
+          </div>
+          <ul style="margin:0 0 10px 0;padding-inline-start:18px">
+            ${chk.reasons.map((r) => `<li class="tiny">${esc(r)}</li>`).join('')}
+          </ul>
+          <p class="tiny muted">الحذف مسموح بس لصنف رصيده صفر ومفيش عليه أي حركة (صنف اتضاف بالغلط مثلاً).</p>
+          <button class="btn btn-block" data-act="sheet-close">تمام</button>
+        `);
+        break;
+      }
+      if (!confirm('تحذف الصنف «' + prod.name + '» نهائي؟')) break;
+      try {
+        await DB.deleteProduct(id);
+        closeSheet();
+        route();
+        toast('اتحذف الصنف ✓');
+      } catch (err) {
+        toast('مش قدر يتمسح: ' + String((err && err.message) || err).slice(0, 70));
+      }
       break;
+    }
     case 'add-stock': stockSheet(id); break;
     case 'customer-new': customerSheet(null); break;
     case 'customer-open': customerSheet(id); break;
