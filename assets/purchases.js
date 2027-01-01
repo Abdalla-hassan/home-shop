@@ -324,10 +324,12 @@ function viewPurchase(id) {
     </div>
 
     <div class="no-print" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
-      <button class="btn btn-primary" style="flex:1;min-width:170px" data-act="invoice-image" data-kind="purchase" data-id="${p.id}">${ICON.image} مشاركة كصورة</button>
-      <button class="btn" style="flex:1;min-width:150px" data-act="print" data-target="[data-print-doc]" data-title="فاتورة مشتريات ${esc(String(p.purchase_no))}">${ICON.print} طباعة / حفظ PDF</button>
       <button class="btn" style="flex:1;min-width:130px" data-act="pur-edit" data-id="${p.id}">تعديل الفاتورة</button>
       <button class="btn" style="flex:1;min-width:130px" data-act="pur-return" data-id="${p.id}" ${its.some((i) => Number(i.qty) > 0) ? '' : 'disabled'}>مرتجع من الفاتورة</button>
+    </div>
+    <div class="sticky-cta no-print wrap">
+      <button class="btn btn-primary" data-act="invoice-image" data-kind="purchase" data-id="${p.id}">${ICON.image} مشاركة كصورة</button>
+      <button class="btn" data-act="print" data-target="[data-print-doc]" data-title="فاتورة مشتريات ${esc(String(p.purchase_no))}">${ICON.print} طباعة / PDF</button>
     </div>
   `,
     after() { if (typeof warmInvoiceImages === 'function') warmInvoiceImages(); }
