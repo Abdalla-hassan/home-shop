@@ -96,6 +96,24 @@ function filterLedger(rows) {
 }
 
 /* ---------------- جدول الأصناف ---------------- */
+/* ---------- هل ينفع نمسح الصنف؟ ---------- */
+function productDeleteCheck(p) {
+  if (!p) return { ok: false, reasons: ['الصنف مش موجود.'], reason: 'الصنف مش موجود.' };
+  const d = DB.data;
+  const stock = Number(p.stock_qty) || 0;
+  const mv = (d.movements || []).filter((m) => m.product_id === p.id).length;
+  const oi = (d.order_items || []).filter((i) => i.product_id === p.id).length;
+  const pi = (d.purchase_items || []).filter((i) => i.product_id === p.id).length;
+  const rt = (d.returns || []).filter((r) => r.product_id === p.id).length;
+  const reasons = [];
+  if (stock !== 0) reasons.push('الرصيد مش صفر: ' + nfmt(stock) + (p.unit ? ' ' + p.unit : '') + ' — لازم يكون صفر');
+  if (mv) reasons.push(nfmt(mv) + ' حركة مخزون');
+  if (oi) reasons.push(nfmt(oi) + ' بند في طلبات (بيع أو حجز)');
+  if (pi) reasons.push(nfmt(pi) + ' بند في فواتير مشتريات');
+  if (rt) reasons.push(nfmt(rt) + ' مرتجع');
+  return { ok: !reasons.length, reasons, reason: reasons.join(' • ') };
+}
+
 function viewProducts() {
   const q = (S_PROD.search || '').trim().toLowerCase();
   const list = DB.data.products.filter((p) => !q || (p.name + ' ' + (p.category || '')).toLowerCase().includes(q));
@@ -118,7 +136,7 @@ function viewProducts() {
         <thead>
           <tr>
             <th class="lbl">الصنف</th><th>الوحدة</th><th>مشتريات</th><th>مبيعات</th><th>محجوز</th>
-            <th>الرصيد</th><th>التكلفة</th><th>سعر البيع</th><th>قيمة المخزون</th><th>أقل كمية</th><th>الصلاحية</th>
+            <th>الرصيد</th><th>التكلفة</th><th>سعر البيع</th><th>قيمة المخزون</th><th>أقل كمية</th><th>الصلاحية</th><th></th>
           </tr>
         </thead>
         <tbody>
@@ -135,6 +153,7 @@ function viewProducts() {
               <td class="num">${money0(value)}</td>
               <td class="num">${nfmt(p.low_stock_at)}</td>
               <td class="tiny muted">${p.expiry_date ? fmtDate(p.expiry_date) : '—'}</td>
+              <td style="width:38px"><button class="icon-btn" style="width:30px;height:30px;color:var(--red)" data-act="product-del" data-id="${p.id}" title="حذف الصنف" aria-label="حذف الصنف">${ICON.trash}</button></td>
             </tr>`).join('')}
         </tbody>
         <tfoot>
@@ -146,7 +165,7 @@ function viewProducts() {
             <th class="num">${nfmt(totals.stock)}</th>
             <th></th><th></th>
             <th class="num">${money0(totals.value)}</th>
-            <th></th><th></th>
+            <th></th><th></th><th></th>
           </tr>
         </tfoot>
       </table>
@@ -191,7 +210,10 @@ function viewProduct(id) {
           <h2 style="font-size:20px">${esc(p.name)}</h2>
           <div class="tiny muted">${esc(p.category || '')}${p.unit ? ' • ' + esc(p.unit) : ''}${p.supplier ? ' • من ' + esc(p.supplier) : ''}</div>
         </div>
-        <button class="btn btn-sm" data-act="product-edit" data-id="${p.id}">تعديل</button>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-sm" data-act="product-edit" data-id="${p.id}">تعديل</button>
+          <button class="icon-btn" style="width:34px;height:34px;color:var(--red)" data-act="product-del" data-id="${p.id}" title="حذف الصنف" aria-label="حذف الصنف">${ICON.trash}</button>
+        </div>
       </div>
       <div class="stats" style="margin-top:12px">
         <div class="stat"><div class="k">الرصيد الحالي</div><div class="v num" style="color:${stock === 0 ? 'var(--red)' : 'inherit'}">${nfmt(stock)}</div><div class="foot">${esc(p.unit || '')}</div></div>
