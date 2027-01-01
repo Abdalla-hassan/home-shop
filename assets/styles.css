@@ -430,9 +430,16 @@ a { color: var(--brand); text-decoration: none; }
 .row.flash { animation: flashrow 2.4s ease-out 1; border-radius: 12px; }
 
 /* ---- كشف الحساب ---- */
-.stmt-table { min-width: 640px; }
-.stmt-table td, .stmt-table th { white-space: nowrap; }
-.stmt-table td:nth-child(2) { white-space: normal; min-width: 180px; }
+.stmt-table { min-width: 0; width: 100%; font-size: 12px; }
+.stmt-table th, .stmt-table td { padding: 8px 6px; white-space: nowrap; }
+.stmt-table td:nth-child(2) { white-space: normal; min-width: 0; }
+.stmt-table td:first-child { width: 78px; }
+.stmt-table .num { text-align: end; }
+@media (max-width: 430px) {
+  .stmt-table { font-size: 11px; }
+  .stmt-table th, .stmt-table td { padding: 7px 4px; }
+  .stmt-table td:first-child { width: 62px; font-size: 10px; }
+}
 @media print {
   .stmt-table { min-width: 0; width: 100%; font-size: 10px; }
   .stmt-table td:nth-child(2) { min-width: 0; }
