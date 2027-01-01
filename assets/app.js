@@ -351,7 +351,7 @@ function viewHome() {
       <div class="stat">
         <div class="k">مستحق للموردين</div>
         <div class="v num" style="color:${dueSup > 0 ? 'var(--red)' : 'inherit'}">${money0(dueSup)}</div>
-        <div class="foot">اللي عليه للموردين</div>
+        <div class="foot">اللي ليهم علينا</div>
       </div>
       <div class="stat">
         <div class="k">حجوزات</div>
