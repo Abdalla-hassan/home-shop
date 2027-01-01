@@ -196,7 +196,9 @@ function viewBackup() {
     <div class="section-head"><h2>استرجاع من ملف</h2></div>
     <div class="card">
       <p class="tiny muted" style="margin-bottom:10px">اختار ملف نسخة (.json) — هيظهرلك تحذير باللي هيتم استبداله قبل ما يتنفذ.</p>
-      <input id="restore-file" type="file" accept=".json,application/json" style="width:100%">
+      <input id="restore-file" type="file" accept=".json,application/json" style="display:none">
+      <button class="btn btn-block" type="button" data-act="pick-backup-file">${ICON.plus} اختار ملف النسخة</button>
+      <div id="restore-file-name" class="tiny muted" style="margin-top:8px;text-align:center">مفيش ملف مختار</div>
     </div>
 
     <div class="section-head"><h2>نسخ محفوظة على السيرفر</h2></div>
@@ -210,7 +212,13 @@ function viewBackup() {
     title: 'النسخ الاحتياطي', html, back: true,
     after() {
       const inp = document.querySelector('#restore-file');
-      if (inp) inp.addEventListener('change', () => { if (inp.files && inp.files[0]) restoreFromFile(inp.files[0]); });
+      if (inp) inp.addEventListener('change', () => {
+        const label = document.querySelector('#restore-file-name');
+        if (inp.files && inp.files[0]) {
+          if (label) label.textContent = 'الملف المختار: ' + inp.files[0].name;
+          restoreFromFile(inp.files[0]);
+        } else if (label) label.textContent = 'مفيش ملف مختار';
+      });
       renderBackupList();
     }
   };
