@@ -5,7 +5,8 @@
    وبعدين بتشارك الملف نفسه لو الجهاز بيدعم Web Share، وإلا بتنزّله.
    =================================================================== */
 
-const INV_IMG = { logo: null, qr: null, ready: false, loading: null, scale: 3, width: 820 };
+const INV_IMG = { logo: null, qr: null, ready: false, loading: null, scale: 2, width: 540 };
+const STMT_IMG = { width: 820 };
 
 /* مقاس الرسم حسب الجهاز: الموبايل 2× (أسرع بكتير وواضح جدًا)، والديسكتوب 3×.
    ولو الصورة طويلة أوي بنقلل أكتر عشان الآيفون ميفشلش يرسمها */
@@ -165,147 +166,149 @@ function invRound(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-/* بيرسم الفاتورة على أي context ويرجّع الارتفاع النهائي */
+/* بيرسم الفاتورة على أي context ويرجّع الارتفاع النهائي
+   تخطيط طولي بعمود واحد ضيق (مناسب للموبايل/واتساب) */
 function invDraw(ctx, d, withImages) {
   const W = INV_IMG.width;
-  const PAD = 44;
-  const R = W - PAD;          // الحد الأيمن (البداية في RTL)
-  const L = PAD;              // الحد الأيسر
+  const PAD = 26;
+  const R = W - PAD;
+  const L = PAD;
   const innerW = W - PAD * 2;
+  const mid = W / 2;
   let y = PAD;
 
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = INV_COLORS.white;
   ctx.fillRect(0, 0, W, 100000);
 
-  /* ---- الهيدر: اللوجو يمين + بيانات الفاتورة شمال ---- */
-  const logoSize = 92;
-  const logoX = R - logoSize;
+  /* ---- اللوجو والاسم فوق في النص ---- */
+  const logoSize = 96;
   if (withImages && INV_IMG.logo) {
     ctx.save();
     ctx.beginPath();
-    ctx.arc(logoX + logoSize / 2, y + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
+    ctx.arc(mid, y + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
     ctx.closePath();
     ctx.clip();
-    ctx.drawImage(INV_IMG.logo, logoX, y, logoSize, logoSize);
+    ctx.drawImage(INV_IMG.logo, mid - logoSize / 2, y, logoSize, logoSize);
     ctx.restore();
   }
-  const textRight = R - logoSize - 16;
-  invText(ctx, BIZ.name, textRight, y + 30, invFont(800, 27), INV_COLORS.brand);
-  invText(ctx, BIZ.tagline || '', textRight, y + 56, invFont(400, 13), INV_COLORS.ink2);
-  if (BIZ.phone) invText(ctx, BIZ.phone, textRight, y + 78, invFont(400, 13), INV_COLORS.ink2);
+  y += logoSize + 22;
+  invText(ctx, BIZ.name, mid, y, invFont(800, 24), INV_COLORS.brand, 'center');
+  y += 20;
+  invText(ctx, BIZ.tagline || '', mid, y, invFont(400, 12.5), INV_COLORS.ink2, 'center');
+  y += 16;
+  if (BIZ.phone) { invText(ctx, BIZ.phone, mid, y, invFont(400, 12), INV_COLORS.ink2, 'center'); y += 16; }
 
-  invText(ctx, d.title + ' رقم ' + d.no, L, y + 24, invFont(700, 17), INV_COLORS.ink, 'left');
-  invText(ctx, d.date, L, y + 48, invFont(400, 13), INV_COLORS.ink2, 'left');
-  // بادج الحالة
-  ctx.font = invFont(700, 11.5);
-  const badgeW = ctx.measureText(d.statusLabel).width + 20;
-  invRound(ctx, L, y + 58, badgeW, 22, 11);
-  ctx.fillStyle = INV_COLORS.soft;
-  ctx.fill();
-  invText(ctx, d.statusLabel, L + badgeW / 2, y + 73, invFont(700, 11.5), INV_COLORS.brand, 'center');
-
-  y += logoSize + 18;
+  y += 6;
   ctx.fillStyle = INV_COLORS.brand;
   ctx.fillRect(L, y, innerW, 2);
-  y += 24;
+  y += 26;
 
-  /* ---- العميل / طريقة الدفع ---- */
-  invText(ctx, d.partyLabel, R, y, invFont(400, 11.5), INV_COLORS.ink3);
-  invText(ctx, d.partyName, R, y + 22, invFont(700, 15), INV_COLORS.ink);
-  if (d.partyPhone) invText(ctx, d.partyPhone, R, y + 42, invFont(400, 12.5), INV_COLORS.ink2);
-  invText(ctx, 'طريقة الدفع', L, y, invFont(400, 11.5), INV_COLORS.ink3, 'left');
-  invText(ctx, d.payLabel, L, y + 22, invFont(600, 13.5), INV_COLORS.ink, 'left');
-  y += (d.partyPhone ? 58 : 40) + 10;
+  /* ---- بيانات الفاتورة ---- */
+  invText(ctx, d.title + ' رقم ' + d.no, mid, y, invFont(700, 18), INV_COLORS.ink, 'center');
+  y += 22;
+  invText(ctx, d.date, mid, y, invFont(400, 12.5), INV_COLORS.ink2, 'center');
+  y += 16;
+  ctx.font = invFont(700, 11.5);
+  const badgeW = ctx.measureText(d.statusLabel).width + 24;
+  invRound(ctx, mid - badgeW / 2, y, badgeW, 22, 11);
+  ctx.fillStyle = INV_COLORS.soft;
+  ctx.fill();
+  invText(ctx, d.statusLabel, mid, y + 15, invFont(700, 11.5), INV_COLORS.brand, 'center');
+  y += 36;
+
+  /* ---- العميل وطريقة الدفع ---- */
+  invRound(ctx, L, y, innerW, d.partyPhone ? 74 : 56, 10);
+  ctx.fillStyle = '#FDFAF6';
+  ctx.fill();
+  let cy = y + 20;
+  invText(ctx, d.partyLabel + ': ' + (d.partyName || ''), R - 12, cy, invFont(700, 13), INV_COLORS.ink);
+  if (d.partyPhone) { cy += 19; invText(ctx, d.partyPhone, R - 12, cy, invFont(400, 12), INV_COLORS.ink2); }
+  cy += 19;
+  invText(ctx, 'طريقة الدفع: ' + d.payLabel, R - 12, cy, invFont(400, 12), INV_COLORS.ink2);
+  y += (d.partyPhone ? 74 : 56) + 18;
 
   /* ---- جدول الأصناف ---- */
-  const colQty = 90, colPrice = 118, colTotal = 128;
+  const colQty = 58, colPrice = 78, colTotal = 88;
   const colName = innerW - colQty - colPrice - colTotal;
-  const xName = R;                 // بداية عمود الصنف (يمين)
+  const xName = R;
   const xQty = R - colName - colQty / 2;
-  const xPrice = R - colName - colQty - colPrice;   // نهاية عمود السعر
-  const xTotal = L;                                  // نهاية عمود الإجمالي
+  const xPrice = R - colName - colQty - colPrice;
+  const xTotal = L;
 
-  const headH = 34;
+  const headH = 32;
   ctx.fillStyle = INV_COLORS.soft;
   invRound(ctx, L, y, innerW, headH, 8);
   ctx.fill();
   const hy = y + headH / 2 + 4.5;
-  invText(ctx, 'الصنف', R - 10, hy, invFont(700, 11.5), INV_COLORS.ink2);
-  invText(ctx, 'كمية', xQty, hy, invFont(700, 11.5), INV_COLORS.ink2, 'center');
-  invText(ctx, d.priceLabel, xPrice, hy, invFont(700, 11.5), INV_COLORS.ink2, 'left');
-  invText(ctx, 'إجمالي', xTotal, hy, invFont(700, 11.5), INV_COLORS.ink2, 'left');
+  invText(ctx, 'الصنف', R - 8, hy, invFont(700, 11), INV_COLORS.ink2);
+  invText(ctx, 'كمية', xQty, hy, invFont(700, 11), INV_COLORS.ink2, 'center');
+  invText(ctx, d.priceLabel, xPrice, hy, invFont(700, 11), INV_COLORS.ink2, 'left');
+  invText(ctx, 'إجمالي', xTotal, hy, invFont(700, 11), INV_COLORS.ink2, 'left');
   y += headH;
 
-  const nameMax = colName - 20;
-  const lineH = 17;
+  const nameMax = colName - 16;
+  const lineH = 16;
   d.items.forEach((it, idx) => {
-    const lines = invWrap(ctx, it.name, nameMax, invFont(600, 13));
-    const rowH = Math.max(34, lines.length * lineH + 16);
+    const lines = invWrap(ctx, it.name, nameMax, invFont(600, 12.5));
+    const rowH = Math.max(32, lines.length * lineH + 14);
     if (idx % 2 === 1) { ctx.fillStyle = '#FDFAF6'; ctx.fillRect(L, y, innerW, rowH); }
-    let ty = y + 22;
-    lines.forEach((ln) => { invText(ctx, ln, R - 10, ty, invFont(600, 13), INV_COLORS.ink); ty += lineH; });
+    let ty = y + 20;
+    lines.forEach((ln) => { invText(ctx, ln, R - 8, ty, invFont(600, 12.5), INV_COLORS.ink); ty += lineH; });
     const midY = y + rowH / 2 + 4.5;
-    invText(ctx, nfmt(it.qty), xQty, midY, invFont(400, 12.5), INV_COLORS.ink2, 'center');
-    invText(ctx, nfmt(it.price), xPrice, midY, invFont(400, 12.5), INV_COLORS.ink2, 'left');
-    invText(ctx, nfmt(it.total), xTotal, midY, invFont(700, 12.5), INV_COLORS.ink, 'left');
+    invText(ctx, nfmt(it.qty), xQty, midY, invFont(400, 12), INV_COLORS.ink2, 'center');
+    invText(ctx, nfmt(it.price), xPrice, midY, invFont(400, 12), INV_COLORS.ink2, 'left');
+    invText(ctx, nfmt(it.total), xTotal, midY, invFont(700, 12), INV_COLORS.ink, 'left');
     ctx.fillStyle = '#F2EAE1';
     ctx.fillRect(L, y + rowH - 1, innerW, 1);
     y += rowH;
   });
   if (!d.items.length) {
-    invText(ctx, 'مفيش أصناف', R - 10, y + 24, invFont(400, 13), INV_COLORS.ink2);
-    y += 44;
+    invText(ctx, 'مفيش أصناف', R - 8, y + 22, invFont(400, 12.5), INV_COLORS.ink2);
+    y += 40;
   }
-  y += 22;
+  y += 20;
 
-  /* ---- الملاحظة + الإجماليات ---- */
-  const totW = Math.max(300, innerW * 0.44);
-  const totL = L;
-  const totR = L + totW;
-  const noteR = R;
-  const noteL = totR + 24;
-  const noteW = noteR - noteL;
-
-  let ty2 = y + 16;
+  /* ---- الإجماليات ---- */
   const totals = [['المجموع', money(d.subtotal)]];
   if (d.discount) totals.push(['خصم', '− ' + money(d.discount)]);
   if (d.delivery) totals.push(['توصيل', money(d.delivery)]);
   totals.forEach(([k, v]) => {
-    invText(ctx, k, totR, ty2, invFont(400, 12.5), INV_COLORS.ink2);
-    invText(ctx, v, totL, ty2, invFont(600, 12.5), INV_COLORS.ink, 'left');
-    ty2 += 21;
+    invText(ctx, k, R, y, invFont(400, 12.5), INV_COLORS.ink2);
+    invText(ctx, v, L, y, invFont(600, 12.5), INV_COLORS.ink, 'left');
+    y += 21;
   });
-  ty2 += 6;
+  y += 8;
   ctx.fillStyle = INV_COLORS.ink;
-  ctx.fillRect(totL, ty2 - 14, totW, 1);
-  ty2 += 10;
-  invText(ctx, 'الإجمالي', totR, ty2, invFont(800, 15), INV_COLORS.ink);
-  invText(ctx, money(d.total), totL, ty2, invFont(800, 19), INV_COLORS.brand, 'left');
+  ctx.fillRect(L, y - 12, innerW, 1);
+  y += 8;
+  invText(ctx, 'الإجمالي', R, y, invFont(800, 15), INV_COLORS.ink);
+  invText(ctx, money(d.total), L, y, invFont(800, 20), INV_COLORS.brand, 'left');
+  y += 26;
 
-  if (d.note && noteW > 80) {
-    const nl = invWrap(ctx, d.note, noteW, invFont(400, 11.5));
-    let ny = y + 16;
-    nl.slice(0, 6).forEach((ln) => { invText(ctx, ln, noteR, ny, invFont(400, 11.5), INV_COLORS.ink2); ny += 16; });
+  /* ---- الملاحظة ---- */
+  if (d.note) {
+    const nl = invWrap(ctx, d.note, innerW, invFont(400, 11.5));
+    nl.slice(0, 4).forEach((ln) => { invText(ctx, ln, R, y, invFont(400, 11.5), INV_COLORS.ink2); y += 15; });
+    y += 6;
   }
 
-  y = Math.max(ty2 + 18, y + 30);
-
-  /* ---- شكراً + QR ---- */
+  /* ---- شكراً + QR تحت ---- */
+  y += 8;
   ctx.fillStyle = INV_COLORS.line;
   ctx.fillRect(L, y, innerW, 1);
   y += 22;
-  invText(ctx, (BIZ.name + ' — ' + (BIZ.tagline || '')).replace(/ — $/, ''), W / 2, y, invFont(600, 12.5), INV_COLORS.ink2, 'center');
-  y += 24;
-  const qr = 104;
-  if (withImages && INV_IMG.qr) {
-    ctx.drawImage(INV_IMG.qr, W / 2 - qr / 2, y, qr, qr);
-  }
+  invText(ctx, BIZ.name + ' — ' + (BIZ.tagline || ''), mid, y, invFont(600, 12), INV_COLORS.ink2, 'center');
+  y += 22;
+  const qr = 112;
+  if (withImages && INV_IMG.qr) ctx.drawImage(INV_IMG.qr, mid - qr / 2, y, qr, qr);
   y += qr + 18;
-  invText(ctx, 'انضم لجروب COCO CRUSH على واتساب', W / 2, y, invFont(700, 12), INV_COLORS.ink2, 'center');
+  invText(ctx, 'انضم لجروب COCO CRUSH على واتساب', mid, y, invFont(700, 12), INV_COLORS.ink2, 'center');
   y += PAD;
 
-  return y;
+  /* نحافظ على شكل طولي حتى لو الفاتورة قصيرة */
+  const minH = W * 1.32;
+  return Math.max(y, minH);
 }
 
 /* ---------- بناء الصورة ---------- */
@@ -316,7 +319,8 @@ function buildInvoiceCanvas(d) {
   const mctx = measure.getContext('2d');
   const h = invDraw(mctx, d, false);
 
-  const sc = invPickScale(W, h);
+  let sc = INV_IMG.scale;
+  while (sc > 1 && W * h * sc * sc > 11e6) sc -= 0.25;
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(W * sc);
   canvas.height = Math.round(h * sc);
@@ -432,7 +436,7 @@ function stmtImageData() {
 }
 
 function stmtDraw(ctx, d, withImages) {
-  const W = INV_IMG.width;
+  const W = STMT_IMG.width;
   const PAD = 44;
   const R = W - PAD;
   const L = PAD;
@@ -583,7 +587,7 @@ function stmtDraw(ctx, d, withImages) {
 }
 
 function buildStmtCanvas(d) {
-  const W = INV_IMG.width;
+  const W = STMT_IMG.width;
   const m = document.createElement('canvas');
   m.width = 10; m.height = 10;
   const h = stmtDraw(m.getContext('2d'), d, false);
