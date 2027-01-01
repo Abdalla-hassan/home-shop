@@ -369,8 +369,7 @@ function viewInvoice(id) {
       </div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
-      <button class="btn btn-primary" style="flex:1;min-width:130px" data-act="print" data-target=".invoice-sheet">${ICON.print} طباعة A5</button>
-      <button class="btn" style="flex:1;min-width:130px" data-act="print-page" data-target=".invoice-sheet" data-title="فاتورة ${esc(String(o.order_no))}">نسخة للطباعة</button>
+      <button class="btn btn-primary" style="flex:1;min-width:150px" data-act="print" data-target=".invoice-sheet" data-title="فاتورة ${esc(String(o.order_no))}">${ICON.print} طباعة / حفظ PDF</button>
       <button class="btn" style="flex:1;min-width:130px" data-act="order-open" data-id="${o.id}">تفاصيل الطلب</button>
     </div>
   `;
