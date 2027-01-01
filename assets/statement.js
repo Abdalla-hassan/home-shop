@@ -150,7 +150,7 @@ function viewStatement(kind, id) {
   const sumPay = rows.reduce((a, l) => a + (l.pay || 0), 0);
   const closing = Math.round(run * 100) / 100;
   const cur = Math.round(Number(built.auth) * 100) / 100;
-  const curLabel = isCustomer ? (cur > 0 ? 'مستحق عليه' : 'مسدد') : (cur > 0 ? 'مستحق له' : (cur < 0 ? 'له عندنا' : 'مسدد'));
+  const curLabel = isCustomer ? (cur > 0 ? 'مستحق عليه' : 'مسدد') : (cur > 0 ? 'له عندنا' : (cur < 0 ? 'رصيد لنا عنده' : 'مسدد'));
 
   const rangeChips = [
     ['all', 'كل الفترة'], ['month', 'الشهر الحالي'], ['prev', 'الشهر اللي فات']
@@ -201,8 +201,8 @@ function viewStatement(kind, id) {
     </div>
 
     <div class="stats stats-two" style="margin-top:10px">
-      <div class="stat"><div class="k">${isCustomer ? 'إجمالي عليه' : 'إجمالي المشتريات'}</div><div class="v num">${money0(sumCharge)}</div><div class="foot">في الفترة</div></div>
-      <div class="stat"><div class="k">إجمالي مدفوع</div><div class="v num" style="color:var(--green)">${money0(sumPay)}</div><div class="foot">في الفترة</div></div>
+      <div class="stat"><div class="k">${isCustomer ? 'إجمالي عليه' : 'إجمالي المشتريات (له)'}</div><div class="v num">${money0(sumCharge)}</div><div class="foot">في الفترة</div></div>
+      <div class="stat"><div class="k">${isCustomer ? 'إجمالي مدفوع' : 'إجمالي دفعنا'}</div><div class="v num" style="color:var(--green)">${money0(sumPay)}</div><div class="foot">في الفترة</div></div>
     </div>
     <div class="stmt-balance">
       <span class="k">الرصيد آخر الفترة${S_STMT.from ? ' — رصيد افتتاحي ' + money0(opening) : ''}</span>
@@ -213,7 +213,7 @@ function viewStatement(kind, id) {
     <div class="table-wrap">
       <table class="dtable stmt-table">
         <thead>
-          <tr><th>التاريخ</th><th class="lbl">البيان</th><th class="col-charge">عليه</th><th class="col-pay">${isCustomer ? 'دفع' : 'دفعنا'}</th><th class="col-bal">الرصيد</th></tr>
+          <tr><th>التاريخ</th><th class="lbl">البيان</th><th class="col-charge">${isCustomer ? 'عليه' : 'له'}</th><th class="col-pay">${isCustomer ? 'دفع' : 'دفعنا'}</th><th class="col-bal">الرصيد</th></tr>
         </thead>
         <tbody>
           ${S_STMT.from ? `<tr><td class="tiny">${fmtDate(S_STMT.from)}</td><td class="lbl"><b>رصيد افتتاحي</b></td><td></td><td></td><td class="num">${money0(opening)}</td></tr>` : ''}
@@ -281,13 +281,13 @@ function buildStmtPrint(d) {
         <div class="p-meta">الفترة: ${esc(d.period)} &nbsp;•&nbsp; تاريخ الطباعة: ${esc(d.printedAt)}</div>
       </div>
       <div class="p-sum">
-        <div><span>${isC ? 'إجمالي عليه' : 'إجمالي المشتريات'}:</span> <b>${money0(d.sumCharge)}</b></div>
-        <div><span>إجمالي مدفوع:</span> <b>${money0(d.sumPay)}</b></div>
+        <div><span>${isC ? 'إجمالي عليه' : 'إجمالي المشتريات (له)'}:</span> <b>${money0(d.sumCharge)}</b></div>
+        <div><span>${isC ? 'إجمالي مدفوع' : 'إجمالي دفعنا'}:</span> <b>${money0(d.sumPay)}</b></div>
         <div><span>${d.curLabel}:</span> <b>${money0(Math.abs(d.cur))}</b></div>
       </div>
       <table class="p-table">
         <thead>
-          <tr><th>التاريخ</th><th>البيان</th><th>عليه</th><th>${isC ? 'دفع' : 'دفعنا'}</th><th>الرصيد</th></tr>
+          <tr><th>التاريخ</th><th>البيان</th><th>${isC ? 'عليه' : 'له'}</th><th>${isC ? 'دفع' : 'دفعنا'}</th><th>الرصيد</th></tr>
         </thead>
         <tbody>
           ${d.hasFrom ? `<tr><td>${d.fromLabel}</td><td class="p-lbl"><b>رصيد افتتاحي</b></td><td></td><td></td><td class="p-bal">${money0(d.opening)}</td></tr>` : ''}
