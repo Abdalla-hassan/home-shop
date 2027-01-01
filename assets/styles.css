@@ -546,7 +546,8 @@ body.printing-stmt { background: #fff; }
 .p-foot { margin-top: 8px; font-size: 10.5px; color: #444; text-align: start; }
 .print-close { position: fixed; top: 10px; left: 10px; z-index: 90; }
 @media print {
-  @page { size: A4; margin: 12mm; }
+  @page stmtpage { size: A4; margin: 12mm; }
+  body.printing-stmt .p-sheet { page: stmtpage; }
   body.printing-stmt { background: #fff !important; }
   .p-sheet { max-width: none; width: 100%; padding: 0; font-size: 11.5pt; }
   .p-table { font-size: 10.5pt; }
@@ -573,3 +574,26 @@ body.printing-stmt { background: #fff; }
 .net-bar.ok .net-btn, .net-bar.offline .net-btn, .net-bar.pending .net-btn, .net-bar.review .net-btn { color: #fff; }
 .net-bar.pending .net-btn { background: #8a5a1f; }
 .net-bar.review .net-btn { background: #a02b2b; }
+
+/* ---------- طباعة الفواتير (نسخة مخصصة) ---------- */
+body.printing-doc #shell,
+body.printing-doc #login,
+body.printing-doc .drawer,
+body.printing-doc .drawer-backdrop,
+body.printing-doc .tabbar,
+body.printing-doc .topnav,
+body.printing-doc .net-bar,
+body.printing-doc .sheet,
+body.printing-doc .sheet-backdrop,
+body.printing-doc .toast { display: none !important; }
+body.printing-doc .print-root { display: block !important; }
+body.printing-doc { background: #fff; }
+body.printing-doc .p-doc { width: 100%; max-width: 148mm; margin: 0 auto; background: #fff; }
+body.printing-doc .p-doc .invoice-sheet { box-shadow: none; border: 0; padding: 0; max-width: none; }
+body.printing-doc .p-doc .card { box-shadow: none; border: 1px solid #ddd; }
+body.printing-doc .p-doc .list { box-shadow: none; border: 1px solid #ddd; }
+@media print {
+  @page docpage { size: A5; margin: 8mm; }
+  body.printing-doc .p-doc { page: docpage; max-width: none; }
+  body.printing-doc .p-doc .card, body.printing-doc .p-doc .list { border-color: #bbb !important; }
+}
