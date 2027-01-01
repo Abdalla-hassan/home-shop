@@ -141,8 +141,8 @@ function viewProducts() {
         </thead>
         <tbody>
           ${rows.map(({ p, st, stock, low, value }) => `
-            <tr data-act="product-open" data-id="${p.id}" style="cursor:pointer">
-              <td><b>${esc(p.name)}</b>${low ? ' <span class="pill warn" style="font-size:10px">تحت الحد</span>' : ''}</td>
+            <tr data-act="product-open" data-id="${p.id}" style="cursor:pointer${p.is_active === false ? ';opacity:.6' : ''}">
+              <td><b>${esc(p.name)}</b>${p.is_active === false ? ' <span class="pill" style="font-size:10px;background:#eee;color:#777">موقوف</span>' : ''}${low ? ' <span class="pill warn" style="font-size:10px">تحت الحد</span>' : ''}</td>
               <td class="tiny muted">${esc(p.unit || '—')}</td>
               <td class="num">${nfmt(st.purchaseQty)}</td>
               <td class="num">${nfmt(st.saleQty)}</td>
@@ -153,7 +153,10 @@ function viewProducts() {
               <td class="num">${money0(value)}</td>
               <td class="num">${nfmt(p.low_stock_at)}</td>
               <td class="tiny muted">${p.expiry_date ? fmtDate(p.expiry_date) : '—'}</td>
-              <td style="width:38px"><button class="icon-btn" style="width:30px;height:30px;color:var(--red)" data-act="product-del" data-id="${p.id}" title="حذف الصنف" aria-label="حذف الصنف">${ICON.trash}</button></td>
+              <td style="width:76px;white-space:nowrap">
+                <button class="icon-btn" style="width:30px;height:30px" data-act="product-toggle" data-id="${p.id}" title="${p.is_active === false ? 'تشغيل الصنف' : 'إيقاف الصنف'}" aria-label="${p.is_active === false ? 'تشغيل الصنف' : 'إيقاف الصنف'}">${p.is_active === false ? ICON.play : ICON.pause}</button>
+                <button class="icon-btn" style="width:30px;height:30px;color:var(--red)" data-act="product-del" data-id="${p.id}" title="حذف الصنف" aria-label="حذف الصنف">${ICON.trash}</button>
+              </td>
             </tr>`).join('')}
         </tbody>
         <tfoot>
@@ -210,7 +213,9 @@ function viewProduct(id) {
           <h2 style="font-size:20px">${esc(p.name)}</h2>
           <div class="tiny muted">${esc(p.category || '')}${p.unit ? ' • ' + esc(p.unit) : ''}${p.supplier ? ' • من ' + esc(p.supplier) : ''}</div>
         </div>
-        <div style="display:flex;gap:6px">
+        <div style="display:flex;gap:6px;align-items:center">
+          ${p.is_active === false ? `<span class="pill" style="background:#eee;color:#777;font-size:11px">موقوف</span>` : ''}
+          <button class="btn btn-sm" data-act="product-toggle" data-id="${p.id}">${p.is_active === false ? 'تشغيل الصنف' : 'إيقاف الصنف'}</button>
           <button class="btn btn-sm" data-act="product-edit" data-id="${p.id}">تعديل</button>
           <button class="icon-btn" style="width:34px;height:34px;color:var(--red)" data-act="product-del" data-id="${p.id}" title="حذف الصنف" aria-label="حذف الصنف">${ICON.trash}</button>
         </div>
