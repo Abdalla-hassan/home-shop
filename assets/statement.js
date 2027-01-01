@@ -36,7 +36,7 @@ function customerStmtLines(cid) {
 
   const paidOnOrders = orders.filter((o) => o.status !== 'reserved').reduce((a, o) => a + Number(o.paid || 0), 0);
   if (pays.length) {
-    pays.forEach((p, i) => lines.push({ date: stmtDay(p.created_at), ts: stmtDay(p.created_at), seq: 900000 + i, type: 'pay', label: 'دفعة' + (p.note ? ' — ' + p.note : ''), way: 'كاش', charge: 0, pay: Number(p.amount) }));
+    pays.forEach((p, i) => lines.push({ date: stmtDay(p.created_at), ts: stmtDay(p.created_at), seq: 900000 + i, type: 'pay', payId: p.id, label: 'دفعة' + (p.note ? ' — ' + p.note : ''), way: 'كاش', charge: 0, pay: Number(p.amount) }));
     const rest = Math.round((paidOnOrders - pays.reduce((a, p) => a + Number(p.amount), 0)) * 100) / 100;
     if (rest > 0.01) {
       const first = orders.filter((o) => Number(o.paid || 0) > 0).map((o) => o.order_date).sort()[0] || stmtDay(new Date().toISOString());
@@ -106,7 +106,7 @@ function supplierStmtLines(sid) {
   const paysSum = r2(pays.reduce((a, p) => a + Number(p.amount || 0), 0));
   const firstDay = () => (lines.length ? lines.map((l) => l.date).sort()[0] : stmtDay(new Date().toISOString()));
 
-  pays.forEach((p) => lines.push({ date: stmtDay(p.created_at), ts: stmtDay(p.created_at), type: 'pay', label: 'دفعة' + (p.note ? ' — ' + p.note : ''), way: 'كاش', charge: 0, pay: Number(p.amount) }));
+  pays.forEach((p) => lines.push({ date: stmtDay(p.created_at), ts: stmtDay(p.created_at), type: 'pay', payId: p.id, label: 'دفعة' + (p.note ? ' — ' + p.note : ''), way: 'كاش', charge: 0, pay: Number(p.amount) }));
 
   // المدفوع للمورد اللي مش مربوط بفاتورة مفصّلة (اللي اتدفع مع الفواتير الكاش متسجل جوه الفاتورة نفسها)
   const rest = r2(paidOnSup - invPaid - paysSum);
@@ -230,7 +230,7 @@ function viewStatement(kind, id) {
           ${view.map((l) => `
             <tr style="${l.info ? 'opacity:.65' : ''}">
               <td class="tiny">${fmtDate(l.date)}</td>
-              <td class="lbl">${esc(l.label || stmtTypeLabel(l.type))}<div class="tiny muted">${esc(l.way || '—')}${l.note ? ' • ' + esc(l.note) : ''}</div></td>
+              <td class="lbl">${esc(l.label || stmtTypeLabel(l.type))}<div class="tiny muted">${esc(l.way || '—')}${l.note ? ' • ' + esc(l.note) : ''}</div>${l.payId ? `<button class="link no-print" data-act="pay-open" data-id="${l.payId}" style="padding:0;font-size:11px">تعديل / إلغاء</button>` : ''}</td>
               <td class="num">${l.charge ? money0(l.charge) : ''}</td>
               <td class="num" style="color:var(--green)">${l.pay ? money0(l.pay) : ''}</td>
               <td class="num"><b>${money0(l.bal)}</b></td>
