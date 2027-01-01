@@ -94,8 +94,7 @@ const TAB_KEYS = ['home', 'products', 'orders', 'customers', 'accounts'];
 const NAV_OPEN = {};
 function navGroupOpen(gkey, activeKey) {
   if (NAV_OPEN[gkey] !== undefined) return NAV_OPEN[gkey];
-  if (gkey === 'settings') return /^#\/(backup|password)/.test(location.hash);
-  return NAV.filter((n) => (n.group || 'sell') === gkey).some((n) => n.key === activeKey);
+  return true; // كل المجموعات مفتوحة افتراضياً
 }
 function navGroupHtml(gkey, activeKey) {
   const label = (NAV_GROUPS.find((g) => g.key === gkey) || {}).label || '';
@@ -155,6 +154,18 @@ function buildNav() {
   if (drawer) drawer.innerHTML = groups;
   const side = $('#sidebar');
   if (side) side.innerHTML = `<div class="brand-mark" style="padding:6px 12px 10px;font-size:12px">${esc(BIZ.name)}</div>` + groups;
+}
+
+if (typeof document !== 'undefined' && !window.__navToggleHooked) {
+  window.__navToggleHooked = true;
+  document.addEventListener('click', function (e) {
+    const head = e.target.closest('[data-act="nav-toggle"]');
+    if (!head) return;
+    e.preventDefault();
+    const g = head.dataset.id;
+    NAV_OPEN[g] = !navGroupOpen(g, currentNavKey());
+    buildNav();
+  }, true);
 }
 
 function openDrawer() {
