@@ -303,8 +303,15 @@
     },
 
     async deleteProduct(id) {
-      if (CLOUD) { await rest('/products?id=eq.' + id, { method: 'DELETE' }); await pullAll(); }
-      else { const d = localLoad(); d.products = d.products.filter((x) => x.id !== id); localSave(); }
+      if (CLOUD) {
+        // الحذف من السيرفر بيتأكد إن الرصيد صفر ومفيش أي حركات على الصنف
+        await rest('/rpc/delete_product', { method: 'POST', body: { p_id: id } });
+        await pullAll();
+      } else {
+        const d = localLoad();
+        d.products = d.products.filter((x) => x.id !== id);
+        localSave();
+      }
     },
 
     async saveCustomer(c) {
