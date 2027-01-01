@@ -1,7 +1,7 @@
 /* ===================================================================
    كشف حساب تفصيلي — عميل / مورد
    =================================================================== */
-const S_STMT = { from: '', to: '', type: 'all', mode: 'detail', quick: 'all' };
+const S_STMT = { from: '', to: '', type: 'all', mode: 'detail', quick: 'all', collapsed: {} };
 
 const STMT_TYPES = [
   ['all', 'كل الحركات'], ['invoice', 'فواتير'], ['pay', 'مدفوعات'],
@@ -26,7 +26,10 @@ function customerStmtLines(cid) {
       lines.push({ date: day, ts: day, seq: o.order_no, type: 'reserve', info: true, label: 'حجز #' + o.order_no, way: o.payment_type === 'credit' ? 'آجل' : 'كاش', charge: 0, pay: 0, note: 'مش محسوب في الرصيد' });
       return;
     }
-    lines.push({ date: day, ts: day, seq: o.order_no, type: 'invoice', label: 'فاتورة بيع #' + o.order_no, way: o.payment_type === 'credit' ? 'آجل' : 'كاش', charge: Number(o.total), pay: 0 });
+    const oi = (d.order_items || []).filter((i) => i.order_id === o.id).map((i) => ({
+      name: i.name, qty: Number(i.qty), price: Number(i.unit_price), total: Number(i.qty) * Number(i.unit_price)
+    }));
+    lines.push({ date: day, ts: day, seq: o.order_no, type: 'invoice', label: 'فاتورة بيع #' + o.order_no, way: o.payment_type === 'credit' ? 'آجل' : 'كاش', charge: Number(o.total), pay: 0, items: oi });
   });
 
   rets.forEach((r) => {
@@ -64,7 +67,10 @@ function supplierStmtLines(sid) {
 
   if (purs.length) {
     purs.forEach((p) => {
-      lines.push({ date: p.purchase_date || stmtDay(p.created_at), ts: p.purchase_date || stmtDay(p.created_at), seq: p.purchase_no, type: 'invoice', label: 'فاتورة مشتريات #' + p.purchase_no, way: p.payment_type === 'credit' ? 'آجل' : 'كاش', charge: Number(p.total), pay: 0 });
+      const pi = (d.purchase_items || []).filter((i) => i.purchase_id === p.id).map((i) => ({
+        name: i.name, qty: Number(i.qty), price: Number(i.unit_cost), total: Number(i.qty) * Number(i.unit_cost)
+      }));
+      lines.push({ date: p.purchase_date || stmtDay(p.created_at), ts: p.purchase_date || stmtDay(p.created_at), seq: p.purchase_no, type: 'invoice', label: 'فاتورة مشتريات #' + p.purchase_no, way: p.payment_type === 'credit' ? 'آجل' : 'كاش', charge: Number(p.total), pay: 0, items: pi });
       if (Number(p.paid || 0) > 0) {
         lines.push({ date: p.purchase_date || stmtDay(p.created_at), ts: p.purchase_date || stmtDay(p.created_at), seq: p.purchase_no + 0.5, type: 'pay', label: 'مدفوع — فاتورة #' + p.purchase_no, way: 'كاش', charge: 0, pay: Number(p.paid) });
       }
@@ -282,14 +288,27 @@ function viewStatement(kind, id) {
         </thead>
         <tbody>
           ${S_STMT.from ? `<tr><td class="tiny">${fmtDate(S_STMT.from)}</td><td class="lbl"><b>رصيد افتتاحي</b></td><td></td><td></td><td class="num">${money0(opening)}</td></tr>` : ''}
-          ${view.map((l) => `
+          ${view.map((l) => {
+            const key = String(l.date) + '|' + String(l.seq) + '|' + l.type;
+            const open = !(S_STMT.collapsed || {})[key];
+            const hasItems = !!(l.items && l.items.length);
+            return `
             <tr style="${l.info ? 'opacity:.65' : ''}">
               <td class="tiny">${fmtDate(l.date)}</td>
-              <td class="lbl">${esc(l.label || stmtTypeLabel(l.type))}<div class="tiny muted">${esc(l.way || '—')}${l.note ? ' • ' + esc(l.note) : ''}</div>${l.payId ? `<button class="link no-print" data-act="pay-open" data-id="${l.payId}" style="padding:0;font-size:11px">تعديل / إلغاء</button>` : ''}</td>
+              <td class="lbl">${esc(l.label || stmtTypeLabel(l.type))}<div class="tiny muted">${esc(l.way || '—')}${l.note ? ' • ' + esc(l.note) : ''}</div>
+                ${hasItems ? `<button class="link no-print" data-act="stmt-items-toggle" data-key="${esc(key)}" style="padding:0;font-size:11px">${open ? 'إخفاء الأصناف (' + l.items.length + ')' : 'عرض الأصناف (' + l.items.length + ')'}</button>` : ''}
+                ${l.payId ? `<button class="link no-print" data-act="pay-open" data-id="${l.payId}" style="padding:0;font-size:11px">تعديل / إلغاء</button>` : ''}</td>
               <td class="num">${l.charge ? money0(l.charge) : ''}</td>
               <td class="num" style="color:var(--green)">${l.pay ? money0(l.pay) : ''}</td>
               <td class="num"><b>${money0(l.bal)}</b></td>
-            </tr>`).join('')}
+            </tr>
+            ${hasItems && open ? `<tr class="stmt-items-tr"><td></td><td colspan="4">
+              <table class="stmt-items">
+                <thead><tr><th>الصنف</th><th>كمية</th><th>سعر</th><th>إجمالي</th></tr></thead>
+                <tbody>${l.items.map((i) => `<tr><td>${esc(i.name)}</td><td class="num">${nfmt(i.qty)}</td><td class="num">${nfmt(i.price)}</td><td class="num">${nfmt(i.total)}</td></tr>`).join('')}</tbody>
+              </table>
+            </td></tr>` : ''}`;
+          }).join('')}
         </tbody>
         <tfoot>
           <tr><th>الإجمالي</th><th></th><th class="num">${money0(sumCharge)}</th><th class="num">${money0(sumPay)}</th><th class="num">${money0(closing)}</th></tr>
@@ -332,13 +351,20 @@ function viewStatement(kind, id) {
 /* ---------- نسخة الطباعة ---------- */
 function buildStmtPrint(d) {
   const isC = d.isCustomer;
-  const row = (r) => `<tr>
+  const row = (r) => {
+    const key = String(r.date) + '|' + String(r.seq) + '|' + r.type;
+    const open = !(S_STMT.collapsed || {})[key];
+    const items = (r.items && r.items.length && open)
+      ? `<tr class="p-items"><td></td><td colspan="4">${r.items.map((i) => `<div class="p-item">${esc(i.name)} — ${nfmt(i.qty)} × ${nfmt(i.price)} = ${nfmt(i.total)}</div>`).join('')}</td></tr>`
+      : '';
+    return `<tr>
       <td class="p-date">${fmtDate(r.date)}</td>
       <td class="p-lbl">${esc(r.label || '')}${r.note ? ' — ' + esc(r.note) : ''}</td>
       <td>${r.charge ? money0(r.charge) : ''}</td>
       <td>${r.pay ? money0(r.pay) : ''}</td>
       <td class="p-bal">${money0(r.bal)}</td>
-    </tr>`;
+    </tr>` + items;
+  };
   return `
     <div class="p-sheet">
       <div class="p-head">
