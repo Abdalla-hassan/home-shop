@@ -410,6 +410,40 @@ function productSheet(id) {
   `);
 }
 
+function printDoc(sel) {
+  const node = document.querySelector(sel);
+  const root = document.getElementById('print-root');
+  if (!node || !root) { window.print(); return; }
+  const clone = node.cloneNode(true);
+  clone.querySelectorAll('.no-print, button').forEach((b) => b.remove());
+  root.innerHTML = '<div class="p-doc">' + clone.outerHTML + '</div>';
+  document.body.classList.add('printing-doc');
+  const done = () => { document.body.classList.remove('printing-doc'); root.innerHTML = ''; };
+  window.addEventListener('afterprint', done, { once: true });
+  setTimeout(() => {
+    try { window.print(); } catch (e) { done(); toast('المتصفح مش بيدعم الطباعة — استخدم «نسخة للطباعة»'); }
+  }, 120);
+}
+
+async function openPrintPage(sel, title) {
+  const node = document.querySelector(sel);
+  if (!node) return;
+  const clone = node.cloneNode(true);
+  clone.querySelectorAll('.no-print, button').forEach((b) => b.remove());
+  let css = '';
+  try { css = await fetch('assets/styles.css').then((r) => r.text()); } catch (e) {}
+  const html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title || 'فاتورة') + '</title>'
+    + '<style>' + css + '\nbody{background:#fff;padding:10px}.invoice-sheet{box-shadow:none;border:1px solid #ddd}'
+    + '.p-doc{padding:0}@media print{@page{size:A5;margin:8mm}}</style></head><body>'
+    + '<div class="p-doc">' + clone.outerHTML + '</div>'
+    + '<p style="font-family:Cairo,sans-serif;font-size:13px;text-align:center;color:#666;margin-top:14px">من قائمة المتصفح اختار «مشاركة» أو «طباعة» لتحفظها PDF أو تبعتـها.</p>'
+    + '</body></html>';
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  const w = window.open(url, '_blank');
+  if (!w) toast('المتصفح منع فتح النافذة — اسمح بالنوافذ المنبثقة');
+}
+
 function highlightNewProduct(pid) {
   if (!pid) return;
   const el = document.querySelector('#prod-picker [data-id="' + pid + '"], #pur-picker [data-id="' + pid + '"]');
