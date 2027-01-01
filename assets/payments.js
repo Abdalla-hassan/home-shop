@@ -52,6 +52,10 @@ function viewAccounts() {
            </div>
          </div>`}
 
+    <div class="btn-row" style="margin-top:10px">
+      <button class="btn btn-block" data-act="payments-open">${ICON.wallet} كل الدفعات (تعديل / إلغاء)</button>
+    </div>
+
     ${tab === 'customers'
       ? (cs.length ? `<div class="list">${cs.map(({ c, total, paid, due, count }) => `
           <button class="row" data-act="stmt-customer" data-id="${c.id}">
@@ -305,5 +309,68 @@ function quickPaySheet(type, id) {
       </div>
       <button class="btn btn-primary btn-block" type="submit">تسجيل الدفعة</button>
     </form>
+  `);
+}
+
+/* ---------- كل الدفعات: تعديل / إلغاء ---------- */
+function payMethodLabel(m) { return ({ cash: 'كاش', bank: 'تحويل بنكي', wallet: 'محفظة إلكترونية' }[m] || 'كاش'); }
+
+function viewPayments() {
+  const pays = (DB.data.payments || []).slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  const sumC = pays.filter((p) => p.party_type === 'customer').reduce((a, p) => a + Number(p.amount || 0), 0);
+  const sumS = pays.filter((p) => p.party_type === 'supplier').reduce((a, p) => a + Number(p.amount || 0), 0);
+  const row = (p) => {
+    const isC = p.party_type === 'customer';
+    return `<button class="row" data-act="pay-open" data-id="${p.id}">
+      <div class="thumb" style="background:${isC ? 'var(--brand-soft, #F3E3D6)' : '#EAF1EA'}">${esc(String(p.party_name || '؟').slice(0, 1))}</div>
+      <div class="main">
+        <div class="t">${esc(p.party_name || '')} <span class="tiny muted">${isC ? 'دفعة من عميل' : 'دفعة لمورد'}</span></div>
+        <div class="s">${fmtDate(String(p.created_at || '').slice(0, 10))} • ${payMethodLabel(p.method)}${p.note ? ' • ' + esc(p.note) : ''}</div>
+      </div>
+      <div class="end">
+        <div class="amt num" style="color:var(--green)">${nfmt(p.amount)}</div>
+        <div class="sub">تعديل</div>
+      </div>
+    </button>`;
+  };
+  return {
+    title: 'الدفعات', back: true,
+    html: `
+      <div class="stats stats-two">
+        <div class="stat"><div class="k">دفعات العملاء</div><div class="v num">${money0(sumC)}</div><div class="foot">${pays.filter((p) => p.party_type === 'customer').length} دفعة</div></div>
+        <div class="stat"><div class="k">دفعات الموردين</div><div class="v num">${money0(sumS)}</div><div class="foot">${pays.filter((p) => p.party_type === 'supplier').length} دفعة</div></div>
+      </div>
+      <div class="section-head" style="margin-top:12px"><h2>كل الدفعات</h2><span class="tiny muted">${pays.length}</span></div>
+      ${pays.length ? `<div class="list">${pays.map(row).join('')}</div>`
+        : `<div class="card"><div class="empty"><div class="ic">${ICON.wallet}</div><h3>مفيش دفعات</h3><p>الدفعات اللي بتتسجل من كشف الحساب هتظهر هنا.</p></div></div>`}
+      <p class="tiny muted" style="margin-top:10px">دوس على أي دفعة عشان تعدّلها أو تلغيها.</p>
+    `
+  };
+}
+
+function payEditSheet(id) {
+  const p = (DB.data.payments || []).find((x) => x.id === id);
+  if (!p) return;
+  const isC = p.party_type === 'customer';
+  const day = String(p.created_at || '').slice(0, 10);
+  openSheet((isC ? 'دفعة من ' : 'دفعة لـ') + (p.party_name || ''), `
+    <form data-form="pay-edit">
+      <input type="hidden" name="id" value="${p.id}">
+      <div class="grid-2">
+        <label class="field"><span>المبلغ</span><input name="amount" type="number" step="0.01" inputmode="decimal" value="${Number(p.amount) || 0}" required></label>
+        <label class="field"><span>التاريخ</span><input name="date" type="date" value="${esc(day)}"></label>
+      </div>
+      <label class="field"><span>طريقة الدفع</span>
+        <select name="method">
+          <option value="cash" ${p.method === 'cash' ? 'selected' : ''}>كاش</option>
+          <option value="bank" ${p.method === 'bank' ? 'selected' : ''}>تحويل بنكي</option>
+          <option value="wallet" ${p.method === 'wallet' ? 'selected' : ''}>محفظة إلكترونية</option>
+        </select>
+      </label>
+      <label class="field"><span>ملاحظة</span><input name="note" value="${esc(p.note || '')}" placeholder="اختياري"></label>
+      <button class="btn btn-primary btn-block" type="submit">حفظ التعديل</button>
+    </form>
+    <button class="btn btn-block" data-act="pay-delete" data-id="${p.id}" style="margin-top:8px;color:var(--red)">إلغاء الدفعة</button>
+    <p class="tiny muted" style="margin-top:8px">إلغاء الدفعة بيرجّع الأرصدة زي ما كانت قبلها.</p>
   `);
 }
