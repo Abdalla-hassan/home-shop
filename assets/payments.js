@@ -35,6 +35,11 @@ function viewAccounts() {
       <div class="stat"><div class="k">مستحق للموردين</div><div class="v num" style="color:${dueS > 0 ? 'var(--red)' : 'inherit'}">${money0(dueS)}</div><div class="foot">${ss.filter((x) => x.due > 0).length} مورد</div></div>
     </div>
 
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn btn-sm btn-primary" style="flex:1" data-act="pay-customer-new">${ICON.wallet} دفعة عميل</button>
+      <button class="btn btn-sm" style="flex:1" data-act="pay-supplier-new">${ICON.wallet} دفعة مورد</button>
+    </div>
+
     <div style="display:flex;gap:8px;align-items:center;margin-top:14px">
       ${location.hash.startsWith('#/suppliers') ? '' : `<div class="segmented" style="flex:1;padding-bottom:0">
         <button class="chip ${tab === 'customers' ? 'active' : ''}" data-act="acc-tab" data-id="customers">عملاء</button>
@@ -252,6 +257,51 @@ function purchaseDiscountSheet(supplierId) {
       </div>
       <p class="tiny muted" style="margin-bottom:10px">الخصم بيقلل إجمالي المشتريات والمستحق للمورد، وبيظهر في كشف حسابه.</p>
       <button class="btn btn-primary btn-block" type="submit">تسجيل الخصم</button>
+    </form>
+  `);
+}
+
+
+/* ---------------- دفعة سريعة من شاشة الحسابات ---------------- */
+function payPartyPicker(type) {
+  const isC = type === 'customer';
+  const rows = isC ? customersDue() : suppliersDue();
+  const list = rows.map(({ c, s: sp, due, total }) => {
+    const p = isC ? c : sp;
+    const d = Number(due);
+    return `<button class="row" data-act="pay-party" data-id="${type}:${p.id}">
+      <div class="thumb">${esc((p.name || '?').slice(0, 1))}</div>
+      <div class="main">
+        <div class="t">${esc(p.name)}</div>
+        <div class="s">${isC ? 'إجمالي ' + nfmt(total) : 'مشتريات ' + nfmt(total)}${d > 0 ? ' • مستحق ' + nfmt(d) : ' • مسدد'}</div>
+      </div>
+      <div class="end"><div class="amt num" style="color:${d > 0 ? 'var(--red)' : 'var(--green)'}">${nfmt(Math.abs(d))}</div><div class="sub">${d > 0 ? 'مستحق' : 'مسدد'}</div></div>
+    </button>`;
+  }).join('');
+  openSheet(isC ? 'دفعة من عميل' : 'دفعة لمورد', `
+    <p class="tiny muted" style="margin-bottom:10px">اختار ${isC ? 'العميل' : 'المورد'} اللي هتسجل عليه الدفعة.</p>
+    <div class="list">${list || '<div class="row"><div class="main muted">مفيش بيانات</div></div>'}</div>
+  `);
+}
+
+function quickPaySheet(type, id) {
+  const isC = type === 'customer';
+  const p = isC ? (DB.data.customers || []).find((x) => x.id === id) : (DB.data.suppliers || []).find((x) => x.id === id);
+  if (!p) return;
+  const due = isC ? customerStats(p).due : (Number(p.total_purchases || 0) - Number(p.paid || 0));
+  openSheet((isC ? 'دفعة من ' : 'دفعة لـ') + p.name, `
+    <div class="card" style="margin-bottom:12px;padding:12px;background:var(--surface-2);border:0">
+      <div class="tiny muted">${isC ? 'المستحق عليه' : 'المستحق له'}</div>
+      <div style="font-weight:700;font-size:18px">${money0(Math.max(0, due))} ${esc(BIZ.currency)}</div>
+    </div>
+    <form data-form="${isC ? 'pay-customer' : 'pay-supplier'}">
+      <input type="hidden" name="party_id" value="${p.id}">
+      <input type="hidden" name="party_name" value="${esc(p.name)}">
+      <div class="grid-2">
+        <label class="field"><span>المبلغ</span><input name="amount" type="number" step="0.01" inputmode="decimal" placeholder="0" required autofocus></label>
+        <label class="field"><span>ملاحظة</span><input name="note" placeholder="${isC ? 'تحصيل نقدي' : 'دفعة للمورد'}"></label>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">تسجيل الدفعة</button>
     </form>
   `);
 }
