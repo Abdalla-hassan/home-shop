@@ -195,6 +195,10 @@ function currentNavKey() {
   if (p.startsWith('/expenses')) return 'accounts';
   if (p.startsWith('/purchase')) return 'accounts';
   if (p.startsWith('/invoice')) return 'orders';
+  if (p.startsWith('/backup')) return 'backup';
+  if (p.startsWith('/password')) return 'password';
+  if (p.startsWith('/statement')) return 'accounts';
+  if (p.startsWith('/reports')) return 'home';
   return 'home';
 }
 
