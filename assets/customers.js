@@ -310,6 +310,7 @@ document.addEventListener('click', async (e) => {
     case 'print-now': closeSheet(); printDoc(el.dataset.target || '.invoice-sheet'); break;
     case 'print-pdf': closeSheet(); printDoc(el.dataset.target || '.invoice-sheet'); toast('من نافذة الطباعة اختار «حفظ كـ PDF»'); break;
     case 'print-share': closeSheet(); openPrintPage(el.dataset.target || '.invoice-sheet', el.dataset.title || 'فاتورة'); break;
+    case 'invoice-share': await shareInvoice(id); break;
     case 'print-page': openPrintPage(el.dataset.target || '.invoice-sheet', el.dataset.title || 'فاتورة'); break;
     case 'cart-add': {
       const p = DB.data.products.find((x) => x.id === id);
