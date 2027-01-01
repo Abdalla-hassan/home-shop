@@ -97,7 +97,17 @@ function viewReports() {
   const maxDay = Math.max(1, ...days.map((d) => d.total));
 
   const ranges = [['today', 'النهاردة'], ['week', '٧ أيام'], ['month', 'الشهر'], ['all', 'الكل']];
+  const rangeLabel = (ranges.find(([k]) => k === r) || ['', ''])[1];
+  const printedAt = new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
   const html = `
+    <div class="print-only print-head">
+      <div class="brand-line">${esc(BIZ.name)}</div>
+      <div class="doc-line">تقرير المبيعات والأرباح</div>
+      <div class="meta-line">الفترة: ${esc(rangeLabel)} • تاريخ الطباعة: ${printedAt}</div>
+    </div>
+    <div class="no-print" style="display:flex;justify-content:flex-end;margin-bottom:10px">
+      <button class="btn btn-sm btn-primary" data-act="stmt-print">طباعة / حفظ PDF</button>
+    </div>
     <div class="segmented">${ranges.map(([k, l]) => `<button class="chip ${r === k ? 'active' : ''}" data-act="report-range" data-id="${k}">${l}</button>`).join('')}</div>
 
     <div class="stats">
