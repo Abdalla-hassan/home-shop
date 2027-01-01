@@ -1,7 +1,7 @@
 /* ===================================================================
    كشف حساب تفصيلي — عميل / مورد
    =================================================================== */
-const S_STMT = { from: '', to: '', type: 'all' };
+const S_STMT = { from: '', to: '', type: 'all', mode: 'detail', quick: 'all' };
 
 const STMT_TYPES = [
   ['all', 'كل الحركات'], ['invoice', 'فواتير'], ['pay', 'مدفوعات'],
@@ -162,6 +162,27 @@ function viewStatement(kind, id) {
   const cur = Math.round(Number(built.auth) * 100) / 100;
   const curLabel = isCustomer ? (cur > 0 ? 'مستحق عليه' : 'مسدد') : (cur > 0 ? 'له عندنا' : (cur < 0 ? 'رصيد لنا عنده' : 'مسدد'));
 
+  /* ---------- تجميع شهري + أرقام المجاميع ---------- */
+  const mode = S_STMT.mode === 'summary' ? 'summary' : 'detail';
+  const monthly = {};
+  rows.forEach((l) => {
+    const key = String(l.date || '').slice(0, 7);
+    if (!key) return;
+    monthly[key] = monthly[key] || { m: key, charge: 0, pay: 0, n: 0 };
+    monthly[key].charge += (l.charge || 0);
+    monthly[key].pay += (l.pay || 0);
+    monthly[key].n += 1;
+  });
+  const months = Object.values(monthly).sort((a, b) => a.m.localeCompare(b.m));
+  let mrun = opening;
+  months.forEach((x) => { mrun += x.charge - x.pay; x.bal = Math.round(mrun * 100) / 100; });
+  const monthLabel = (m) => (MONTHS[Number(String(m).slice(5, 7)) - 1] || '') + ' ' + String(m).slice(0, 4);
+  const invoiceCount = rows.filter((l) => l.type === 'invoice').length;
+  const payCount = rows.filter((l) => l.type === 'pay').length;
+  const retTotal = rows.filter((l) => l.type === 'return').reduce((a, l) => a + (l.pay || 0), 0);
+  const discTotal = rows.filter((l) => l.type === 'discount').reduce((a, l) => a + (l.pay || 0), 0);
+  const resCount = rows.filter((l) => l.type === 'reserve').length;
+
   const rangeChips = [
     ['all', 'كل الفترة'], ['month', 'الشهر الحالي'], ['prev', 'الشهر اللي فات']
   ];
@@ -194,8 +215,12 @@ function viewStatement(kind, id) {
     </div>
 
     <div class="card no-print" style="margin-top:10px">
+      <div class="segmented" style="margin-bottom:8px">
+        <button type="button" class="chip ${mode === 'detail' ? 'active' : ''}" data-act="stmt-mode" data-id="detail">تفصيلي</button>
+        <button type="button" class="chip ${mode === 'summary' ? 'active' : ''}" data-act="stmt-mode" data-id="summary">بالمجاميع</button>
+      </div>
       <div class="segmented" style="margin-bottom:10px">
-        ${rangeChips.map(([k, l]) => `<button type="button" class="chip" data-act="stmt-quick" data-id="${k}">${l}</button>`).join('')}
+        ${rangeChips.map(([k, l]) => `<button type="button" class="chip ${S_STMT.quick === k ? 'active' : ''}" data-act="stmt-quick" data-id="${k}">${l}</button>`).join('')}
       </div>
       <div class="grid-2">
         <label class="field"><span>من تاريخ</span><input id="st-from" type="date" value="${esc(S_STMT.from)}"></label>
@@ -206,7 +231,8 @@ function viewStatement(kind, id) {
       </label>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-sm" data-act="stmt-reset" style="flex:1">مسح الفلاتر</button>
-        <button class="btn btn-sm btn-primary" data-act="stmt-print" style="flex:1">طباعة / حفظ PDF</button>
+        <button class="btn btn-sm btn-primary" data-act="stmt-image" style="flex:1">${ICON.image} مشاركة كصورة</button>
+        <button class="btn btn-sm" data-act="stmt-print" style="flex:1">${ICON.print} طباعة / PDF</button>
       </div>
     </div>
 
@@ -214,11 +240,40 @@ function viewStatement(kind, id) {
       <div class="stat"><div class="k">${isCustomer ? 'إجمالي عليه' : 'إجمالي المشتريات (له)'}</div><div class="v num">${money0(sumCharge)}</div><div class="foot">في الفترة</div></div>
       <div class="stat"><div class="k">${isCustomer ? 'إجمالي مدفوع' : 'إجمالي دفعنا'}</div><div class="v num" style="color:var(--green)">${money0(sumPay)}</div><div class="foot">في الفترة</div></div>
     </div>
+    ${mode === 'summary' ? `<div class="stats stats-two" style="margin-top:10px">
+      <div class="stat"><div class="k">عدد الفواتير</div><div class="v num">${nfmt(invoiceCount)}</div><div class="foot">في الفترة</div></div>
+      <div class="stat"><div class="k">عدد الدفعات</div><div class="v num">${nfmt(payCount)}</div><div class="foot">${retTotal ? 'مرتجعات ' + money0(retTotal) : (discTotal ? 'خصومات ' + money0(discTotal) : 'في الفترة')}</div></div>
+    </div>` : ''}
     <div class="stmt-balance">
       <span class="k">الرصيد آخر الفترة${S_STMT.from ? ' — رصيد افتتاحي ' + money0(opening) : ''}</span>
       <b class="num" style="color:${closing > 0 ? 'var(--red)' : 'var(--green)'}">${money0(Math.abs(closing))} <span class="tiny muted">${closing > 0 ? (isCustomer ? 'عليه' : 'له') : (closing < 0 ? (isCustomer ? 'له' : 'له عندنا') : '')}</span></b>
     </div>
 
+    ${mode === 'summary' ? `
+    <div class="section-head"><h2>المجاميع</h2><span class="tiny muted">${months.length} شهر</span></div>
+    <div class="table-wrap">
+      <table class="dtable stmt-table">
+        <thead>
+          <tr><th>الشهر</th><th>حركات</th><th class="col-charge">${isCustomer ? 'عليه' : 'له'}</th><th class="col-pay">${isCustomer ? 'دفع' : 'دفعنا'}</th><th class="col-bal">الرصيد</th></tr>
+        </thead>
+        <tbody>
+          ${S_STMT.from ? `<tr><td class="tiny">${fmtDate(S_STMT.from)}</td><td class="num">—</td><td></td><td></td><td class="num">${money0(opening)}</td></tr>` : ''}
+          ${months.map((m) => `
+            <tr>
+              <td>${esc(monthLabel(m.m))}</td>
+              <td class="num">${nfmt(m.n)}</td>
+              <td class="num">${m.charge ? money0(m.charge) : ''}</td>
+              <td class="num" style="color:var(--green)">${m.pay ? money0(m.pay) : ''}</td>
+              <td class="num"><b>${money0(m.bal)}</b></td>
+            </tr>`).join('')}
+        </tbody>
+        <tfoot>
+          <tr><th>الإجمالي</th><th class="num">${nfmt(rows.length)}</th><th class="num">${money0(sumCharge)}</th><th class="num">${money0(sumPay)}</th><th class="num">${money0(closing)}</th></tr>
+        </tfoot>
+      </table>
+    </div>
+    ${months.length ? '' : `<div class="card"><div class="empty"><p>مفيش حركات في الفترة دي.</p></div></div>`}
+    ` : `
     <div class="section-head"><h2>الحركات</h2><span class="tiny muted">${view.length} حركة</span></div>
     <div class="table-wrap">
       <table class="dtable stmt-table">
@@ -242,6 +297,7 @@ function viewStatement(kind, id) {
       </table>
     </div>
     ${view.length ? '' : `<div class="card"><div class="empty"><p>مفيش حركات في الفترة دي.</p></div></div>`}
+    `}
 
     <div class="no-print" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <button class="btn" style="flex:1" data-act="${isCustomer ? 'stmt-customer-pay' : 'stmt-supplier-pay'}" data-id="${party.id}">تسجيل دفعة</button>
@@ -252,7 +308,8 @@ function viewStatement(kind, id) {
 
   S_STMT.last = {
     isCustomer, partyName: party.name, partyPhone: party.phone || '', period, printedAt,
-    rows: view, opening, sumCharge, sumPay, closing, cur, curLabel,
+    rows: view, opening, sumCharge, sumPay, closing, cur, curLabel, mode,
+    months, invoiceCount, payCount, retTotal, discTotal, resCount, monthLabel,
     hasFrom: !!S_STMT.from, fromLabel: S_STMT.from ? fmtDate(S_STMT.from) : ''
   };
 
@@ -262,7 +319,7 @@ function viewStatement(kind, id) {
       const bind = (sel, key) => {
         const el = document.querySelector(sel);
         if (!el) return;
-        el.addEventListener('change', () => { S_STMT[key] = el.value; route(); });
+        el.addEventListener('change', () => { S_STMT[key] = el.value; S_STMT.quick = ''; route(); });
       };
       bind('#st-from', 'from');
       bind('#st-to', 'to');
@@ -295,7 +352,24 @@ function buildStmtPrint(d) {
         <div><span>${isC ? 'إجمالي مدفوع' : 'إجمالي دفعنا'}:</span> <b>${money0(d.sumPay)}</b></div>
         <div><span>${d.curLabel}:</span> <b>${money0(Math.abs(d.cur))}</b></div>
       </div>
-      <table class="p-table">
+      ${d.mode === 'summary' ? `<table class="p-table">
+        <thead>
+          <tr><th>الشهر</th><th>حركات</th><th>${isC ? 'عليه' : 'له'}</th><th>${isC ? 'دفع' : 'دفعنا'}</th><th>الرصيد</th></tr>
+        </thead>
+        <tbody>
+          ${d.hasFrom ? `<tr><td>${d.fromLabel}</td><td>—</td><td></td><td></td><td class="p-bal">${money0(d.opening)}</td></tr>` : ''}
+          ${(d.months || []).map((m) => `<tr>
+            <td>${esc(d.monthLabel(m.m))}</td>
+            <td>${nfmt(m.n)}</td>
+            <td>${m.charge ? money0(m.charge) : ''}</td>
+            <td>${m.pay ? money0(m.pay) : ''}</td>
+            <td class="p-bal">${money0(m.bal)}</td>
+          </tr>`).join('')}
+        </tbody>
+        <tfoot>
+          <tr><th>الإجمالي</th><th>${nfmt(d.rows.length)}</th><th>${money0(d.sumCharge)}</th><th>${money0(d.sumPay)}</th><th>${money0(d.closing)}</th></tr>
+        </tfoot>
+      </table>` : `<table class="p-table">
         <thead>
           <tr><th>التاريخ</th><th>البيان</th><th>${isC ? 'عليه' : 'له'}</th><th>${isC ? 'دفع' : 'دفعنا'}</th><th>الرصيد</th></tr>
         </thead>
@@ -306,7 +380,7 @@ function buildStmtPrint(d) {
         <tfoot>
           <tr><th>الإجمالي</th><th></th><th>${money0(d.sumCharge)}</th><th>${money0(d.sumPay)}</th><th>${money0(d.closing)}</th></tr>
         </tfoot>
-      </table>
+      </table>`}
       <div class="p-foot">${esc(BIZ.name)} — ${esc(d.printedAt)}</div>
     </div>`;
 }
