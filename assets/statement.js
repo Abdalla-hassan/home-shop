@@ -148,7 +148,14 @@ function viewStatement(kind, id) {
     ? (S_STMT.from ? fmtDate(S_STMT.from) : 'البداية') + ' — ' + (S_STMT.to ? fmtDate(S_STMT.to) : 'النهاردة')
     : 'كل الفترة';
 
+  const printedAt = new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
   const html = `
+    <div class="print-only print-head">
+      <div class="brand-line">${esc(BIZ.name)}</div>
+      <div class="doc-line">كشف حساب ${isCustomer ? 'عميل' : 'مورد'}</div>
+      <div class="meta-line">${esc(party.name)}${party.phone ? ' • ' + esc(party.phone) : ''}</div>
+      <div class="meta-line">الفترة: ${period} • تاريخ الطباعة: ${printedAt}</div>
+    </div>
     <div class="card stmt-head">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
         <div>
