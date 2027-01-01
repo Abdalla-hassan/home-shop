@@ -401,7 +401,7 @@ document.addEventListener('click', async (e) => {
     case 'stmt-reset': S_STMT.from = ''; S_STMT.to = ''; S_STMT.type = 'all'; S_STMT.quick = 'all'; route(); break;
     case 'stmt-quick': {
       const now = new Date();
-      const iso = (d) => d.toISOString().slice(0, 10);
+      const iso = (d) => localISO(d);
       if (id === 'all') { S_STMT.from = ''; S_STMT.to = ''; }
       else if (id === 'month') { S_STMT.from = iso(new Date(now.getFullYear(), now.getMonth(), 1)); S_STMT.to = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0)); }
       else { S_STMT.from = iso(new Date(now.getFullYear(), now.getMonth() - 1, 1)); S_STMT.to = iso(new Date(now.getFullYear(), now.getMonth(), 0)); }
