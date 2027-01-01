@@ -140,7 +140,9 @@ function buildNav() {
   const top = $('#topnav');
   if (top) {
     top.innerHTML =
-      NAV.map(chip).join('') +
+      NAV.filter((n) => n.key === 'home').map(chip).join('') +
+      `<span class="nav-sep"></span>` +
+      NAV.filter((n) => n.key !== 'home').map(chip).join('') +
       `<span class="nav-sep"></span>` +
       `<button class="nav-chip ${/^#\/backup/.test(location.hash) ? 'active' : ''}" data-act="go" data-href="#/backup">${ICON.shield}<span>نسخة احتياطية</span></button>` +
       `<button class="nav-chip ${/^#\/password/.test(location.hash) ? 'active' : ''}" data-act="go" data-href="#/password">${ICON.lock}<span>كلمة السر</span></button>` +
