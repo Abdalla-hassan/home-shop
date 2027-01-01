@@ -337,9 +337,15 @@ document.addEventListener('submit', async (e) => {
         expiry_date: f.get('expiry_date') || null,
         is_active: true
       };
+      const isNew = !p.id;
       if (!p.id) delete p.id;
       await DB.saveProduct(p);
-      closeSheet(); route(); toast('اتحفظ ✓');
+      const pid = p.id || ((DB.data.products.find((x) => x.name === p.name) || {}).id);
+      closeSheet();
+      if (isNew && typeof S !== 'undefined' && S.addSearch) S.addSearch = '';
+      route();
+      if (isNew) { highlightNewProduct(pid); toast('اتضاف الصنف — اختاره من القائمة ✓'); }
+      else toast('اتحفظ ✓');
     }
     if (kind === 'stock') {
       await DB.addStock(f.get('product_id'), Number(f.get('qty')) || 0, Number(f.get('unit_cost')) || 0, f.get('note') || '');
