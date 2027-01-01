@@ -71,13 +71,40 @@ function viewPassword() {
   return { title: 'تغيير كلمة السر', html, back: true };
 }
 
-function viewReports() {
-  const r = S.reportRange;
-  const st = statsFor(r);
-  const live = DB.data.orders.filter((o) => isSale(o) && inRange(o.order_date, r));
-  const cost = live.reduce((a, o) => a + items(o.id).reduce((b, i) => b + Number(i.cost_price) * Number(i.qty), 0), 0);
+function reportRangeObj() {
+  if (S.reportRange === 'custom') return { from: S.reportFrom || '', to: S.reportTo || '' };
+  return S.reportRange;
+}
 
-  // أعلى الأصناف
+function reportRangeLabel() {
+  const r = S.reportRange;
+  if (r === 'today') return 'النهاردة';
+  if (r === 'week') return 'آخر ٧ أيام';
+  if (r === 'month') return 'الشهر الحالي';
+  if (r === 'prev') return 'الشهر اللي فات';
+  if (r === 'custom') {
+    const f = S.reportFrom ? fmtDate(S.reportFrom) : 'البداية';
+    const t = S.reportTo ? fmtDate(S.reportTo) : 'النهاردة';
+    return f + ' — ' + t;
+  }
+  return 'كل الفترة';
+}
+
+function viewReports() {
+  const range = reportRangeObj();
+  const st = statsFor(range);
+  const day = (x) => x.purchase_date || String(x.created_at || '').slice(0, 10);
+  const live = DB.data.orders.filter((o) => isSale(o) && inRange(o.order_date, range));
+  const reserved = DB.data.orders.filter((o) => o.status === 'reserved' && inRange(o.order_date, range));
+  const purs = (DB.data.purchases || []).filter((p) => inRange(day(p), range));
+  const purTotal = purs.reduce((a, p) => a + Number(p.total || 0), 0);
+  const cashOrders = live.filter((o) => o.payment_type !== 'credit');
+  const creditOrders = live.filter((o) => o.payment_type === 'credit');
+  const cashSales = cashOrders.reduce((a, o) => a + Number(o.total), 0);
+  const creditSales = creditOrders.reduce((a, o) => a + Number(o.total), 0);
+  const gap = st.sales - purTotal;
+
+  // أعلى ٥ أصناف
   const byProd = {};
   live.forEach((o) => items(o.id).forEach((i) => {
     const k = i.product_id || i.name;
@@ -99,31 +126,86 @@ function viewReports() {
   }
   const maxDay = Math.max(1, ...days.map((d) => d.total));
 
-  const ranges = [['today', 'النهاردة'], ['week', '٧ أيام'], ['month', 'الشهر'], ['all', 'الكل']];
-  const rangeLabel = (ranges.find(([k]) => k === r) || ['', ''])[1];
+  const ranges = [['today', 'النهاردة'], ['week', '٧ أيام'], ['month', 'الشهر الحالي'], ['prev', 'الشهر اللي فات'], ['all', 'كل الفترة']];
+  const rlabel = reportRangeLabel();
   const printedAt = new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
   const html = `
     <div class="print-only print-head">
       <div class="brand-line">${esc(BIZ.name)}</div>
-      <div class="doc-line">تقرير المبيعات والأرباح</div>
-      <div class="meta-line">الفترة: ${esc(rangeLabel)} • تاريخ الطباعة: ${printedAt}</div>
+      <div class="doc-line">تقرير المبيعات والمشتريات</div>
+      <div class="meta-line">الفترة: ${esc(rlabel)} • تاريخ الطباعة: ${printedAt}</div>
+      <div class="meta-line"><b>إجمالي المبيعات: ${money0(st.sales)} ${esc(BIZ.currency)} • إجمالي المشتريات: ${money0(purTotal)} ${esc(BIZ.currency)}</b></div>
     </div>
-    <div class="no-print" style="display:flex;justify-content:flex-end;margin-bottom:10px">
-      <button class="btn btn-sm btn-primary" data-act="stmt-print">طباعة / حفظ PDF</button>
-    </div>
-    <div class="segmented">${ranges.map(([k, l]) => `<button class="chip ${r === k ? 'active' : ''}" data-act="report-range" data-id="${k}">${l}</button>`).join('')}</div>
 
-    <div class="stats">
-      <div class="stat hero">
-        <div class="k">صافي المبيعات</div>
-        <div class="v num">${money0(st.sales)} <small>${esc(BIZ.currency)}</small></div>
-        <div class="foot">${st.count} طلب • ${st.items_count} قطعة</div>
+    <div class="no-print" style="display:flex;justify-content:flex-end;margin-bottom:10px">
+      <button class="btn btn-sm btn-primary" data-act="report-print">طباعة / حفظ PDF</button>
+    </div>
+    <div class="segmented no-print">${ranges.map(([k, l]) => `<button class="chip ${S.reportRange === k ? 'active' : ''}" data-act="report-range" data-id="${k}">${l}</button>`).join('')}</div>
+    <div class="card no-print" style="margin-top:10px">
+      <div class="grid-2">
+        <label class="field"><span>من تاريخ</span><input id="rep-from" type="date" value="${esc(S.reportFrom || '')}"></label>
+        <label class="field"><span>إلى تاريخ</span><input id="rep-to" type="date" value="${esc(S.reportTo || '')}"></label>
       </div>
-      <div class="stat"><div class="k">صافي الربح</div><div class="v num" style="color:${st.profit >= 0 ? 'var(--green)' : 'var(--red)'}">${money0(st.profit)}</div><div class="foot">هامش ${st.sales ? Math.round(st.profit / st.sales * 100) : 0}٪</div></div>
-      <div class="stat"><div class="k">تكلفة المبيعات</div><div class="v num">${money0(st.cogs)}</div><div class="foot">تكلفة البضاعة المبيعة</div></div>
-      <div class="stat"><div class="k">المصروفات</div><div class="v num" style="color:var(--amber)">${money0(st.expenses)}</div><div class="foot">في الفترة</div></div>
-      <div class="stat"><div class="k">الخصومات</div><div class="v num" style="color:var(--amber)">${money0(st.discounts)}</div><div class="foot">خصم على الفواتير</div></div>
-      <div class="stat"><div class="k">متوسط الفاتورة</div><div class="v num">${money0(st.avg)}</div><div class="foot">${esc(BIZ.currency)} للطلب</div></div>
+      <div class="tiny muted">الفترة الحالية: ${esc(rlabel)}</div>
+    </div>
+
+    <div class="stats" style="margin-top:12px">
+      <div class="stat hero">
+        <div class="k">إجمالي المبيعات</div>
+        <div class="v num">${money0(st.sales)} <small>${esc(BIZ.currency)}</small></div>
+        <div class="foot">${st.count} فاتورة بيع • ${nfmt(st.items_count)} كمية</div>
+      </div>
+      <div class="stat">
+        <div class="k">إجمالي المشتريات</div>
+        <div class="v num">${money0(purTotal)} <small>${esc(BIZ.currency)}</small></div>
+        <div class="foot">${purs.length} فاتورة مشتريات</div>
+      </div>
+      <div class="stat">
+        <div class="k">صافي الفرق (مبيعات − مشتريات)</div>
+        <div class="v num" style="color:${gap >= 0 ? 'var(--green)' : 'var(--red)'}">${money0(gap)} <small>${esc(BIZ.currency)}</small></div>
+        <div class="foot">${gap >= 0 ? 'المبيعات أعلى' : 'المشتريات أعلى'}</div>
+      </div>
+      <div class="stat">
+        <div class="k">الربح التقديري</div>
+        <div class="v num" style="color:${st.profit >= 0 ? 'var(--green)' : 'var(--red)'}">${money0(st.profit)} <small>${esc(BIZ.currency)}</small></div>
+        <div class="foot">بعد تكلفة البضاعة والمصروفات</div>
+      </div>
+      <div class="stat">
+        <div class="k">المصروفات</div>
+        <div class="v num" style="color:var(--amber)">${money0(st.expenses)}</div>
+        <div class="foot">في الفترة</div>
+      </div>
+      <div class="stat">
+        <div class="k">عدد الفواتير</div>
+        <div class="v num">${st.count + purs.length}</div>
+        <div class="foot">${st.count} بيع • ${purs.length} مشتريات</div>
+      </div>
+    </div>
+
+    <div class="stats stats-two" style="margin-top:10px">
+      <div class="stat">
+        <div class="k">مبيعات كاش</div>
+        <div class="v num">${money0(cashSales)}</div>
+        <div class="foot">${cashOrders.length} فاتورة</div>
+      </div>
+      <div class="stat">
+        <div class="k">مبيعات آجل</div>
+        <div class="v num" style="color:${creditSales > 0 ? 'var(--red)' : 'inherit'}">${money0(creditSales)}</div>
+        <div class="foot">${creditOrders.length} فاتورة • مستحق ${money0(creditOrders.reduce((a, o) => a + (Number(o.total) - Number(o.paid || 0)), 0))}</div>
+      </div>
+    </div>
+
+    <div class="stats stats-two" style="margin-top:10px">
+      <div class="stat">
+        <div class="k">الحجوزات</div>
+        <div class="v num">${reserved.length}</div>
+        <div class="foot">${money0(reserved.reduce((a, o) => a + Number(o.total), 0))} ${esc(BIZ.currency)} محجوزة (مش محسوبة مبيعات)</div>
+      </div>
+      <div class="stat">
+        <div class="k">تكلفة المبيعات</div>
+        <div class="v num">${money0(st.cogs)}</div>
+        <div class="foot">متوسط الفاتورة ${money0(st.avg)} ${esc(BIZ.currency)}</div>
+      </div>
     </div>
 
     <div class="card" style="margin-top:14px">
@@ -140,7 +222,7 @@ function viewReports() {
     </div>
 
     <div class="card">
-      <h3 style="font-size:14px;margin-bottom:8px">أعلى الأصناف</h3>
+      <h3 style="font-size:14px;margin-bottom:8px">أعلى ٥ أصناف مبيعًا</h3>
       ${top.length ? top.map((p, i) => `
         <div class="rank">
           <span class="n">${i + 1}</span>
@@ -154,21 +236,38 @@ function viewReports() {
     <div class="card">
       <h3 style="font-size:14px;margin-bottom:6px">ملخص</h3>
       <div class="totals">
-        <div class="line"><span>صافي المبيعات</span><b class="num">${money(st.sales)}</b></div>
+        <div class="line"><span>إجمالي المبيعات</span><b class="num">${money(st.sales)}</b></div>
+        <div class="line"><span>إجمالي المشتريات</span><b class="num">${money(purTotal)}</b></div>
+        <div class="line"><span>صافي الفرق</span><b class="num" style="color:${gap >= 0 ? 'var(--green)' : 'var(--red)'}">${money(gap)}</b></div>
         <div class="line"><span>− تكلفة المبيعات</span><b class="num">${money(st.cogs)}</b></div>
         <div class="line"><span>− المصروفات</span><b class="num">${money(st.expenses)}</b></div>
-        <div class="line grand"><span>صافي الربح</span><b class="num" style="color:${st.profit >= 0 ? 'var(--green)' : 'var(--red)'}">${money(st.profit)}</b></div>
+        <div class="line grand"><span>الربح التقديري</span><b class="num" style="color:${st.profit >= 0 ? 'var(--green)' : 'var(--red)'}">${money(st.profit)}</b></div>
         <div class="line"><span>طلبات اتسلمت</span><b class="num">${live.filter((o) => o.status === 'delivered').length}</b></div>
         <div class="line"><span>طلبات مفتوحة</span><b class="num">${live.filter((o) => o.status !== 'delivered').length}</b></div>
+        <div class="line"><span>حجوزات في الفترة</span><b class="num">${reserved.length} • ${money(reserved.reduce((a, o) => a + Number(o.total), 0))}</b></div>
         <div class="line"><span>إجمالي التحصيل</span><b class="num">${money(live.reduce((a, o) => a + Number(o.paid || 0), 0))}</b></div>
         <div class="line"><span>مستحق على العملاء (آجل)</span><b class="num" style="color:var(--red)">${money(live.reduce((a, o) => a + (Number(o.total) - Number(o.paid || 0)), 0))}</b></div>
-        <div class="line"><span>مستحق للموردين</span><b class="num" style="color:var(--red)">${money((DB.data.suppliers || []).reduce((a, x) => a + Math.max(0, Number(x.total_purchases || 0) - Number(x.paid || 0)), 0))}</b></div>
-        <div class="line"><span>مرتجعات في الفترة</span><b class="num" style="color:var(--amber)">${money((DB.data.returns || []).filter((x) => inRange(x.created_at.slice(0, 10), r)).reduce((a, x) => a + Number(x.amount), 0))}</b></div>
-        <div class="line"><span>تحصيلات في الفترة</span><b class="num" style="color:var(--green)">${money((DB.data.payments || []).filter((p) => p.party_type === 'customer' && inRange(p.created_at.slice(0, 10), r)).reduce((a, p) => a + Number(p.amount), 0))}</b></div>
+        <div class="line"><span>مرتجعات في الفترة</span><b class="num" style="color:var(--amber)">${money((DB.data.returns || []).filter((x) => inRange(String(x.created_at || '').slice(0, 10), range)).reduce((a, x) => a + Number(x.amount), 0))}</b></div>
       </div>
     </div>
+    <p class="tiny muted no-print" style="margin-top:10px">الربح التقديري = المبيعات − تكلفة البضاعة المبيعة − المصروفات. الحجوزات مش محسوبة في المبيعات.</p>
   `;
-  return { title: 'التقرير', html };
+  return {
+    title: 'التقارير', html,
+    after() {
+      const bind = (sel, key) => {
+        const el = document.querySelector(sel);
+        if (!el) return;
+        el.addEventListener('change', () => {
+          S[key] = el.value;
+          if (S.reportFrom || S.reportTo) S.reportRange = 'custom';
+          route();
+        });
+      };
+      bind('#rep-from', 'reportFrom');
+      bind('#rep-to', 'reportTo');
+    }
+  };
 }
 
 /* ---------------- الأحداث ---------------- */
@@ -334,7 +433,8 @@ document.addEventListener('click', async (e) => {
     case 'expense-del': if (confirm('تحذف المصروف؟')) { await DB.deleteExpense(id); route(); toast('اتحذف'); } break;
     case 'exp-range': S_ACC.expRange = id; route(); break;
     case 'purchase-discount': purchaseDiscountSheet(id); break;
-    case 'report-range': S.reportRange = id; route(); break;
+    case 'report-range': S.reportRange = id; S.reportFrom = ''; S.reportTo = ''; route(); break;
+    case 'report-print': window.print(); break;
     case 'order-open': go('#/order/' + id); break;
     case 'order-cancel': {
       const backTo = S.editOrderId ? ('#/order/' + S.editOrderId) : '#/orders';
