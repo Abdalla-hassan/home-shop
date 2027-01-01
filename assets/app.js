@@ -91,33 +91,43 @@ const NAV_GROUPS = [
 ];
 const TAB_KEYS = ['home', 'products', 'orders', 'customers', 'accounts'];
 
+const NAV_OPEN = {};
+function navGroupOpen(gkey, activeKey) {
+  if (NAV_OPEN[gkey] !== undefined) return NAV_OPEN[gkey];
+  if (gkey === 'settings') return /^#\/(backup|password)/.test(location.hash);
+  return NAV.filter((n) => (n.group || 'sell') === gkey).some((n) => n.key === activeKey);
+}
+function navGroupHtml(gkey, activeKey) {
+  const label = (NAV_GROUPS.find((g) => g.key === gkey) || {}).label || '';
+  const open = navGroupOpen(gkey, activeKey);
+  const link = (n) => `<button class="side-link ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`;
+  let body = '';
+  if (gkey === 'settings') {
+    body =
+      `<button class="side-link ${/^#\/backup/.test(location.hash) ? 'active' : ''}" data-act="go" data-href="#/backup">${ICON.shield}<span>نسخة احتياطية</span></button>` +
+      `<button class="side-link ${/^#\/password/.test(location.hash) ? 'active' : ''}" data-act="go" data-href="#/password">${ICON.lock}<span>تغيير كلمة السر</span></button>` +
+      `<button class="side-link" data-act="signout">${ICON.out}<span>${DB.mode === 'cloud' ? 'خروج' : 'تصفير البيانات التجريبية'}</span></button>` +
+      `<div class="tiny muted" style="margin:6px 12px 2px">${DB.mode === 'cloud' ? 'متصل بـ Supabase' : 'نسخة تجريبية — البيانات على الجهاز'}</div>`;
+  } else {
+    body = NAV.filter((n) => (n.group || 'sell') === gkey).map(link).join('');
+  }
+  return `<div class="nav-group ${open ? '' : 'collapsed'}">
+    <button class="nav-group-head" data-act="nav-toggle" data-id="${gkey}">
+      <span>${label}</span>
+      <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="nav-group-body">${body}</div>
+  </div>`;
+}
 function buildNav() {
   const active = currentNavKey();
   $('#tabbar').innerHTML = NAV.filter((n) => TAB_KEYS.includes(n.key)).map((n) =>
     `<button class="tab ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`
   ).join('');
-  const link = (n) => `<button class="side-link ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`;
-  const groupHtml = () => NAV_GROUPS.map((g) => {
-    const items = NAV.filter((n) => (n.group || 'sell') === g.key);
-    return `<div class="nav-group"><div class="nav-group-title">${g.label}</div>${items.map(link).join('')}</div>`;
-  }).join('');
-  const settingsHtml = (cls) => `
-    <div class="nav-group">
-      <div class="nav-group-title">إعدادات</div>
-      <button class="side-link ${/^#\/backup/.test(location.hash) ? 'active' : ''}" data-act="go" data-href="#/backup">${ICON.shield}<span>نسخة احتياطية</span></button>
-      <button class="side-link ${/^#\/password/.test(location.hash) ? 'active' : ''}" data-act="go" data-href="#/password">${ICON.lock}<span>تغيير كلمة السر</span></button>
-      <button class="side-link" data-act="signout">${ICON.out}<span>${DB.mode === 'cloud' ? 'خروج' : 'تصفير البيانات التجريبية'}</span></button>
-      <div class="tiny muted" style="margin:6px 12px 2px">${DB.mode === 'cloud' ? 'متصل بـ Supabase' : 'نسخة تجريبية — البيانات على الجهاز'}</div>
-    </div>`;
+  const groups = NAV_GROUPS.map((g) => navGroupHtml(g.key, active)).join('');
   const drawer = $('#drawer-links');
-  if (drawer) drawer.innerHTML = NAV_GROUPS.filter((g) => g.key !== 'settings').map((g) => {
-    const items = NAV.filter((n) => (n.group || 'sell') === g.key);
-    return `<div class="nav-group"><div class="nav-group-title">${g.label}</div>${items.map(link).join('')}</div>`;
-  }).join('') + settingsHtml();
-  $('#sidebar').innerHTML =
-    `<div class="brand-mark" style="padding:6px 12px 14px;font-size:12px">${esc(BIZ.name)}</div>` +
-    groupHtml().replace(/<div class="nav-group"><div class="nav-group-title">إعدادات<\/div><\/div>/, '') +
-    settingsHtml();
+  if (drawer) drawer.innerHTML = groups;
+  $('#sidebar').innerHTML = `<div class="brand-mark" style="padding:6px 12px 10px;font-size:12px">${esc(BIZ.name)}</div>` + groups;
 }
 
 function openDrawer() {
