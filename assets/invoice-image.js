@@ -7,6 +7,32 @@
 
 const INV_IMG = { logo: null, qr: null, ready: false, loading: null, scale: 3, width: 820 };
 
+/* مقاس الرسم حسب الجهاز: الموبايل 2× (أسرع بكتير وواضح جدًا)، والديسكتوب 3×.
+   ولو الصورة طويلة أوي بنقلل أكتر عشان الآيفون ميفشلش يرسمها */
+function invPickScale(w, h) {
+  const mobile = Math.min(window.innerWidth || 400, window.innerHeight || 700) < 700;
+  let sc = mobile ? 2 : 3;
+  const maxPx = 11e6;
+  while (sc > 1 && w * h * sc * sc > maxPx) sc -= 0.25;
+  return Math.max(1, sc);
+}
+
+/* مؤشر تحميل عشان الشاشة متبانش واقفة */
+function imgBusy(on) {
+  let el = document.getElementById('img-busy');
+  if (!on) { if (el) el.remove(); return; }
+  if (el) return;
+  el = document.createElement('div');
+  el.id = 'img-busy';
+  el.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(42,29,24,.42);color:#fff;font-weight:700;font-size:15px;text-align:center;padding:20px';
+  el.innerHTML = '<div style="width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:imgspin .8s linear infinite"></div><div>بنجهّز الصورة…</div>';
+  document.body.appendChild(el);
+}
+
+function nextFrame() {
+  return new Promise((r) => requestAnimationFrame(() => setTimeout(r, 20)));
+}
+
 const INV_COLORS = {
   ink: '#2A1D18', ink2: '#7A675C', ink3: '#A2918A',
   line: '#EBDFD3', brand: '#8A4B2A', soft: '#FBF4EC', white: '#FFFFFF'
@@ -295,11 +321,12 @@ function buildInvoiceCanvas(d) {
   const mctx = measure.getContext('2d');
   const h = invDraw(mctx, d, false);
 
+  const sc = invPickScale(W, h);
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(W * INV_IMG.scale);
-  canvas.height = Math.round(h * INV_IMG.scale);
+  canvas.width = Math.round(W * sc);
+  canvas.height = Math.round(h * sc);
   const ctx = canvas.getContext('2d');
-  ctx.scale(INV_IMG.scale, INV_IMG.scale);
+  ctx.scale(sc, sc);
   invDraw(ctx, d, true);
   return canvas;
 }
@@ -325,9 +352,14 @@ function invoiceImageName(d) {
 async function shareInvoiceImage(kind, id) {
   const d = invoiceImageData(kind, id);
   if (!d) { toast('الفاتورة مش موجودة'); return; }
-  await warmInvoiceImages();
-  const canvas = buildInvoiceCanvas(d);
-  const blob = await canvasToBlob(canvas);
+  imgBusy(true);
+  try { await warmInvoiceImages(); } catch (e) {}
+  await nextFrame();
+  let canvas, blob;
+  try {
+    canvas = buildInvoiceCanvas(d);
+    blob = await canvasToBlob(canvas);
+  } finally { imgBusy(false); }
   if (!blob) { toast('مش قدر يجهّز الصورة'); return; }
   const file = new File([blob], invoiceImageName(d), { type: 'image/png' });
 
@@ -360,9 +392,12 @@ async function shareInvoiceImage(kind, id) {
 async function previewInvoiceImage(kind, id) {
   const d = invoiceImageData(kind, id);
   if (!d) return;
-  await warmInvoiceImages();
+  imgBusy(true);
+  try { await warmInvoiceImages(); } catch (e) {}
+  await nextFrame();
   const canvas = buildInvoiceCanvas(d);
   const url = canvas.toDataURL('image/png');
+  imgBusy(false);
   openSheet('معاينة صورة الفاتورة', `
     <img src="${url}" alt="صورة الفاتورة" style="width:100%;border:1px solid var(--line);border-radius:12px;display:block">
     <p class="tiny muted" style="margin-top:8px">${canvas.width} × ${canvas.height} بكسل</p>
@@ -534,11 +569,12 @@ function buildStmtCanvas(d) {
   const m = document.createElement('canvas');
   m.width = 10; m.height = 10;
   const h = stmtDraw(m.getContext('2d'), d, false);
+  const sc = invPickScale(W, h);
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(W * INV_IMG.scale);
-  canvas.height = Math.round(h * INV_IMG.scale);
+  canvas.width = Math.round(W * sc);
+  canvas.height = Math.round(h * sc);
   const ctx = canvas.getContext('2d');
-  ctx.scale(INV_IMG.scale, INV_IMG.scale);
+  ctx.scale(sc, sc);
   stmtDraw(ctx, d, true);
   return canvas;
 }
@@ -546,9 +582,14 @@ function buildStmtCanvas(d) {
 async function shareStatementImage() {
   const d = stmtImageData();
   if (!d) { toast('افتح كشف الحساب الأول'); return; }
-  await warmInvoiceImages();
-  const canvas = buildStmtCanvas(d);
-  const blob = await canvasToBlob(canvas);
+  imgBusy(true);
+  try { await warmInvoiceImages(); } catch (e) {}
+  await nextFrame();
+  let canvas, blob;
+  try {
+    canvas = buildStmtCanvas(d);
+    blob = await canvasToBlob(canvas);
+  } finally { imgBusy(false); }
   if (!blob) { toast('مش قدر يجهّز الصورة'); return; }
   const safe = String(d.partyName || 'كشف').replace(/[\\\/:*?"<>|]/g, ' ').trim().slice(0, 40);
   const name = 'كشف-حساب-' + safe + '-' + new Date().toISOString().slice(0, 10) + '.png';
