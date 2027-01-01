@@ -69,7 +69,7 @@ function viewPurchaseNew() {
       </button>
     </div>
 
-    <div class="section-head"><h2>أضف أصناف</h2><span class="tiny muted">${prods.length} صنف</span></div>
+    <div class="section-head"><h2>أضف أصناف</h2><button class="link" data-act="product-new">${ICON.plus} صنف جديد</button></div>
     <div class="list" id="pur-picker">
       ${prods.map((p) => {
         const inCart = S_PUR.cart.find((c) => c.product_id === p.id);
