@@ -274,9 +274,53 @@ function viewPurchase(id) {
 
     </div>
 
+    <div class="invoice-sheet doc-only" data-print-doc>
+      <div class="inv-head">
+        <div>
+          <div class="name">${esc(BIZ.name)}</div>
+          <div class="tag">${esc(BIZ.tagline || '')}</div>
+          ${BIZ.phone ? `<div class="tag">${esc(BIZ.phone)}</div>` : ''}
+        </div>
+        <div class="inv-meta">
+          <div><b>فاتورة مشتريات رقم ${p.purchase_no}</b></div>
+          <div>${fmtDate(p.purchase_date)}</div>
+          <div style="margin-top:4px"><span class="pill ${p.payment_type === 'credit' ? 'new' : 'delivered'}">${p.payment_type === 'credit' ? 'آجل' : 'كاش'}</span></div>
+        </div>
+      </div>
+      <div class="inv-to">
+        <div>
+          <div class="lbl">المورد</div>
+          <div style="font-weight:600">${esc(p.supplier_name || 'مورد')}</div>
+        </div>
+        <div style="text-align:end">
+          <div class="lbl">طريقة الدفع</div>
+          <div>${p.payment_type === 'credit' ? 'آجل — على حساب المورد' : 'كاش — مدفوعة'}</div>
+        </div>
+      </div>
+      <table class="inv-table">
+        <thead><tr><th>الصنف</th><th class="c">كمية</th><th class="e">سعر الشراء</th><th class="e">إجمالي</th></tr></thead>
+        <tbody>
+          ${its.map((i) => `<tr>
+            <td>${esc(i.name)}</td>
+            <td class="c num">${nfmt(i.qty)}</td>
+            <td class="e num">${nfmt(i.unit_cost)}</td>
+            <td class="e num">${nfmt(Number(i.qty) * Number(i.unit_cost))}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="inv-foot">
+        <div class="inv-note">${p.notes ? esc(p.notes) : (rets.length ? 'في مرتجعات على الفاتورة دي: ' + money(retTotal) : '')}</div>
+        <div class="inv-totals">
+          <div class="line"><span>المجموع</span><b class="num">${money(p.subtotal)}</b></div>
+          ${Number(p.discount) ? `<div class="line"><span>خصم</span><b class="num">− ${money(p.discount)}</b></div>` : ''}
+          <div class="line grand"><span>الإجمالي</span><b class="num">${money(p.total)}</b></div>
+        </div>
+      </div>
+      <div class="inv-thanks">${esc(BIZ.name)} — ${esc(BIZ.tagline || '')}${BIZ.phone ? ' • ' + esc(BIZ.phone) : ''}</div>
+    </div>
+
     <div class="no-print" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
-      <button class="btn btn-primary" style="flex:1;min-width:130px" data-act="print" data-target="[data-print]">${ICON.print} طباعة A5</button>
-      <button class="btn" style="flex:1;min-width:130px" data-act="print-page" data-target="[data-print]" data-title="فاتورة مشتريات ${esc(String(p.purchase_no))}">نسخة للطباعة</button>
+      <button class="btn btn-primary" style="flex:1;min-width:150px" data-act="print" data-target="[data-print-doc]" data-title="فاتورة مشتريات ${esc(String(p.purchase_no))}">${ICON.print} طباعة / حفظ PDF</button>
       <button class="btn" style="flex:1;min-width:130px" data-act="pur-edit" data-id="${p.id}">تعديل الفاتورة</button>
       <button class="btn" style="flex:1;min-width:130px" data-act="pur-return" data-id="${p.id}" ${its.some((i) => Number(i.qty) > 0) ? '' : 'disabled'}>مرتجع من الفاتورة</button>
     </div>
