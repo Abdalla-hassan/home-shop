@@ -312,6 +312,57 @@ function customerPicker() {
 }
 
 /* ---------------- الفاتورة ---------------- */
+/* ---------- مشاركة الفاتورة بلينك شغال (صفحة view.html) ---------- */
+function invoicePayload(o) {
+  const its = items(o.id);
+  return {
+    v: 1,
+    no: o.order_no,
+    d: o.order_date || String(o.created_at || '').slice(0, 10),
+    c: o.customer_name || 'عميل',
+    pt: o.payment_type === 'credit' ? 'credit' : 'cash',
+    sub: Number(o.subtotal) || 0,
+    disc: Number(o.discount) || 0,
+    del: Number(o.delivery_fee) || 0,
+    tot: Number(o.total) || 0,
+    notes: o.notes || '',
+    items: its.map((i) => ({ n: i.name, q: Number(i.qty) || 0, p: Number(i.unit_price) || 0 }))
+  };
+}
+
+function b64url(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function invoiceShareUrl(o) {
+  const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  return base + 'view.html#' + b64url(JSON.stringify(invoicePayload(o)));
+}
+
+async function shareInvoice(id) {
+  const o = DB.data.orders.find((x) => x.id === id);
+  if (!o) return;
+  const url = invoiceShareUrl(o);
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'فاتورة #' + o.order_no + ' — ' + BIZ.name, text: 'فاتورة #' + o.order_no, url });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('لينك الفاتورة اتنسخ — ابعته على واتساب');
+  } catch (e) {
+    openSheet('لينك الفاتورة', '<p class="tiny muted" style="margin-bottom:8px">انسخ اللينك وابعته للعميل:</p>'
+      + '<textarea class="input" rows="4" readonly style="direction:ltr;font-size:11px" onclick="this.select()">' + esc(url) + '</textarea>');
+  }
+}
+
 function viewInvoice(id) {
   const o = DB.data.orders.find((x) => x.id === id);
   if (!o) return { title: 'الفاتورة', html: `<div class="card"><div class="empty"><h3>الفاتورة مش موجودة</h3></div></div>`, back: true };
@@ -375,6 +426,7 @@ function viewInvoice(id) {
     </div>
     <div class="no-print" style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
       <button class="btn btn-primary" style="flex:1;min-width:150px" data-act="print" data-target=".invoice-sheet" data-title="فاتورة ${esc(String(o.order_no))}">${ICON.print} طباعة / حفظ PDF</button>
+      <button class="btn" style="flex:1;min-width:130px" data-act="invoice-share" data-id="${o.id}">${ICON.share || ''} مشاركة الفاتورة</button>
       <button class="btn" style="flex:1;min-width:130px" data-act="order-open" data-id="${o.id}">تفاصيل الطلب</button>
     </div>
   `;
