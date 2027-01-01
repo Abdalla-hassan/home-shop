@@ -1,10 +1,11 @@
 /* Service worker — كاش التطبيق عشان يفتح من غير نت */
-const CACHE = 'coco-crush-v1';
+const CACHE = 'coco-crush-v2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
+  './assets/whatsapp-qr.png',
   './icon-512.png',
   './assets/styles.css',
   './assets/config.js',
