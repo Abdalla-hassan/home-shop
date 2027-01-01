@@ -131,14 +131,24 @@
   }
 
   /* ---------- المؤشر ---------- */
+  function sessionExpired() {
+    try {
+      if (window.__sessExpired) return true;
+      if (window.DB && typeof window.DB.sessionState === 'function') return window.DB.sessionState() === 'expired';
+    } catch (e) {}
+    return false;
+  }
+
   function paint() {
     const bar = document.getElementById('net-bar');
     if (!bar) return;
     const q = readQ();
     const pending = q.filter((x) => !x.needsReview).length;
     const review = q.filter((x) => x.needsReview).length;
+    const expired = sessionExpired();
     let state = 'ok';
-    if (review) state = 'review';
+    if (expired) state = 'expired';
+    else if (review) state = 'review';
     else if (!navigator.onLine) state = 'offline';
     else if (pending) state = 'pending';
 
@@ -157,9 +167,14 @@
       bar.className = 'net-bar pending';
       bar.innerHTML = `<span class="dot"></span><span>${pending} عملية مستنية المزامنة</span><button class="net-btn" data-net="sync">مزامنة الآن</button>`;
       bar.hidden = false;
-    } else {
+    } else if (state === 'review') {
       bar.className = 'net-bar review';
       bar.innerHTML = `<span class="dot"></span><span>${review} سطر محتاج مراجعة — المزامنة متوقفة</span><button class="net-btn" data-net="review">شوف</button>`;
+      bar.hidden = false;
+    } else {
+      const conn = navigator.onLine ? 'متصل' : 'غير متصل (أوفلاين)';
+      bar.className = 'net-bar expired';
+      bar.innerHTML = `<span class="dot"></span><span>انتهت الجلسة — سجّل دخول · ${conn}</span><button class="net-btn" data-net="login">تسجيل الدخول</button>`;
       bar.hidden = false;
     }
     bar.dataset.state = state;
@@ -190,6 +205,7 @@
     if (!el) return;
     const act = el.dataset.net;
     if (act === 'sync') { syncQueue(); }
+    if (act === 'login') { try { if (window.__showLogin) window.__showLogin(); else location.reload(); } catch (e) {} }
     if (act === 'review') { reviewSheet(); }
     if (act === 'drop') {
       const q = readQ().filter((x) => x.id !== el.dataset.id);
@@ -207,11 +223,13 @@
 
   window.addEventListener('online', () => { paint(); setTimeout(syncQueue, 800); });
   window.addEventListener('offline', () => paint());
-  setInterval(() => { paint(); if (navigator.onLine) syncQueue(); }, 45000);
+  setInterval(() => { paint(); if (navigator.onLine && !sessionExpired()) syncQueue(); }, 20000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { paint(); if (navigator.onLine) syncQueue(); } });
 
   document.addEventListener('DOMContentLoaded', () => {
     paint();
+    setTimeout(paint, 1200);
+    setTimeout(paint, 4000);
     if (navigator.onLine) setTimeout(syncQueue, 1500);
   });
 
