@@ -23,28 +23,28 @@ function customerStmtLines(cid) {
   orders.forEach((o) => {
     const day = o.order_date || stmtDay(o.created_at);
     if (o.status === 'reserved') {
-      lines.push({ date: day, ts: day, type: 'reserve', info: true, label: 'حجز #' + o.order_no, way: o.payment_type === 'credit' ? 'آجل' : 'كاش', charge: 0, pay: 0, note: 'مش محسوب في الرصيد' });
+      lines.push({ date: day, ts: day, seq: o.order_no, type: 'reserve', info: true, label: 'حجز #' + o.order_no, way: o.payment_type === 'credit' ? 'آجل' : 'كاش', charge: 0, pay: 0, note: 'مش محسوب في الرصيد' });
       return;
     }
-    lines.push({ date: day, ts: day, type: 'invoice', label: 'فاتورة بيع #' + o.order_no, way: o.payment_type === 'credit' ? 'آجل' : 'كاش', charge: Number(o.total), pay: 0 });
+    lines.push({ date: day, ts: day, seq: o.order_no, type: 'invoice', label: 'فاتورة بيع #' + o.order_no, way: o.payment_type === 'credit' ? 'آجل' : 'كاش', charge: Number(o.total), pay: 0 });
   });
 
   rets.forEach((r) => {
     const o = orders.find((x) => x.id === r.order_id);
-    lines.push({ date: stmtDay(r.created_at), ts: stmtDay(r.created_at), type: 'return', info: true, label: 'مرتجع بيع — طلب ' + (o ? o.order_no : ''), way: '—', charge: 0, pay: 0, note: 'مخصوم من إجمالي الفاتورة' });
+    lines.push({ date: stmtDay(r.created_at), ts: stmtDay(r.created_at), seq: 950000, type: 'return', info: true, label: 'مرتجع بيع — طلب ' + (o ? o.order_no : ''), way: '—', charge: 0, pay: 0, note: 'مخصوم من إجمالي الفاتورة' });
   });
 
   const paidOnOrders = orders.filter((o) => o.status !== 'reserved').reduce((a, o) => a + Number(o.paid || 0), 0);
   if (pays.length) {
-    pays.forEach((p) => lines.push({ date: stmtDay(p.created_at), ts: stmtDay(p.created_at), type: 'pay', label: 'دفعة' + (p.note ? ' — ' + p.note : ''), way: 'كاش', charge: 0, pay: Number(p.amount) }));
+    pays.forEach((p, i) => lines.push({ date: stmtDay(p.created_at), ts: stmtDay(p.created_at), seq: 900000 + i, type: 'pay', label: 'دفعة' + (p.note ? ' — ' + p.note : ''), way: 'كاش', charge: 0, pay: Number(p.amount) }));
     const rest = Math.round((paidOnOrders - pays.reduce((a, p) => a + Number(p.amount), 0)) * 100) / 100;
     if (rest > 0.01) {
       const first = orders.filter((o) => Number(o.paid || 0) > 0).map((o) => o.order_date).sort()[0] || stmtDay(new Date().toISOString());
-      lines.push({ date: first, ts: first, type: 'pay', label: 'مدفوع مع الفواتير', way: 'كاش', charge: 0, pay: rest });
+      lines.push({ date: first, ts: first, seq: 900000, type: 'pay', label: 'مدفوع مع الفواتير', way: 'كاش', charge: 0, pay: rest });
     }
   } else {
     orders.filter((o) => o.status !== 'reserved' && Number(o.paid || 0) > 0).forEach((o) => {
-      lines.push({ date: o.order_date, ts: o.order_date, type: 'pay', label: 'مدفوع — فاتورة #' + o.order_no, way: o.payment_type === 'credit' ? 'آجل' : 'كاش', charge: 0, pay: Number(o.paid) });
+      lines.push({ date: o.order_date, ts: o.order_date, seq: o.order_no + 0.5, type: 'pay', label: 'مدفوع — فاتورة #' + o.order_no, way: o.payment_type === 'credit' ? 'آجل' : 'كاش', charge: 0, pay: Number(o.paid) });
     });
   }
 
@@ -64,9 +64,9 @@ function supplierStmtLines(sid) {
 
   if (purs.length) {
     purs.forEach((p) => {
-      lines.push({ date: p.purchase_date || stmtDay(p.created_at), ts: p.purchase_date || stmtDay(p.created_at), type: 'invoice', label: 'فاتورة مشتريات #' + p.purchase_no, way: p.payment_type === 'credit' ? 'آجل' : 'كاش', charge: Number(p.total), pay: 0 });
+      lines.push({ date: p.purchase_date || stmtDay(p.created_at), ts: p.purchase_date || stmtDay(p.created_at), seq: p.purchase_no, type: 'invoice', label: 'فاتورة مشتريات #' + p.purchase_no, way: p.payment_type === 'credit' ? 'آجل' : 'كاش', charge: Number(p.total), pay: 0 });
       if (Number(p.paid || 0) > 0) {
-        lines.push({ date: p.purchase_date || stmtDay(p.created_at), ts: p.purchase_date || stmtDay(p.created_at), type: 'pay', label: 'مدفوع — فاتورة #' + p.purchase_no, way: 'كاش', charge: 0, pay: Number(p.paid) });
+        lines.push({ date: p.purchase_date || stmtDay(p.created_at), ts: p.purchase_date || stmtDay(p.created_at), seq: p.purchase_no + 0.5, type: 'pay', label: 'مدفوع — فاتورة #' + p.purchase_no, way: 'كاش', charge: 0, pay: Number(p.paid) });
       }
     });
   } else if (name) {
@@ -74,7 +74,7 @@ function supplierStmtLines(sid) {
     (d.movements || []).filter((m) => String(m.note || '').indexOf('شراء من ' + name) === 0).forEach((m) => {
       const day = stmtDay(m.created_at);
       const key = day + '|' + m.note;
-      if (!groups[key]) groups[key] = { date: day, ts: day, type: 'invoice', label: m.note, way: 'آجل', charge: 0, pay: 0 };
+      if (!groups[key]) groups[key] = { date: day, ts: day, seq: 800000 + Object.keys(groups).length, type: 'invoice', label: m.note, way: 'آجل', charge: 0, pay: 0 };
       groups[key].charge += Number(m.qty) * Number(m.unit_cost);
     });
     Object.values(groups).forEach((g) => { g.charge = Math.round(g.charge * 100) / 100; lines.push(g); });
@@ -121,14 +121,15 @@ function viewStatement(kind, id) {
   if (!party) return { title: 'كشف حساب', html: `<div class="card"><div class="empty"><h3>مش موجود</h3></div></div>`, back: true };
 
   const built = isCustomer ? customerStmtLines(id) : supplierStmtLines(id);
-  const all = built.lines.slice().sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+  const sk = (l) => String(l.date) + '|' + String(Number(l.seq || 0)).padStart(10, '0');
+  const all = built.lines.slice().sort((a, b) => sk(a).localeCompare(sk(b)));
   const pass = (l) => {
     if (S_STMT.type !== 'all' && l.type !== S_STMT.type) return false;
     if (S_STMT.from && l.date < S_STMT.from) return false;
     if (S_STMT.to && l.date > S_STMT.to) return false;
     return true;
   };
-  const opening = all.filter((l) => !l.info && (!S_STMT.from || l.date < S_STMT.from)).reduce((a, l) => a + (l.charge || 0) - (l.pay || 0), 0);
+  const opening = S_STMT.from ? all.filter((l) => !l.info && l.date < S_STMT.from).reduce((a, l) => a + (l.charge || 0) - (l.pay || 0), 0) : 0;
   const rows = all.filter(pass);
   let run = opening;
   const view = rows.map((l) => {
