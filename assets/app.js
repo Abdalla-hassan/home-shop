@@ -100,7 +100,7 @@ function navGroupOpen(gkey, activeKey) {
 function navGroupHtml(gkey, activeKey) {
   const label = (NAV_GROUPS.find((g) => g.key === gkey) || {}).label || '';
   const open = navGroupOpen(gkey, activeKey);
-  const link = (n) => `<button class="side-link ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`;
+  const link = (n) => `<button class="side-link ${n.key === activeKey ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`;
   let body = '';
   if (gkey === 'settings') {
     body =
