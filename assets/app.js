@@ -238,6 +238,19 @@ function routeInner() {
   if (out.after) out.after();
 }
 
+window.__showLogin = function () {
+  try {
+    const login = document.getElementById('login');
+    const shell = document.getElementById('shell');
+    if (login) login.hidden = false;
+    if (shell) shell.hidden = true;
+    const err = document.getElementById('login-err');
+    if (err) { err.textContent = 'انتهت الجلسة — سجّل دخول تاني بنفس الحساب.'; err.hidden = false; }
+    const em = document.querySelector('input[name=email]');
+    if (em) setTimeout(() => em.focus(), 120);
+  } catch (e) {}
+};
+
 window.__sessionExpired = function () {
   try {
     const login = document.getElementById('login');
