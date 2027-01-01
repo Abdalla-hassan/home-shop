@@ -105,6 +105,7 @@ function cartTotals() {
 }
 
 function viewNewOrder() {
+  if (typeof draftRestore === 'function') draftRestore('order');
   S.meta = S.meta || { delivery: 0, discount: 0, notes: '', payment: 'cash' };
   if (!S.meta.payment) S.meta.payment = 'cash';
   if (!S.customerId) { const d = DB.data.customers.find((c) => c.is_default); if (d) S.customerId = d.id; }
@@ -114,6 +115,7 @@ function viewNewOrder() {
   const editOrder = S.editOrderId ? DB.data.orders.find((o) => o.id === S.editOrderId) : null;
 
   const html = `
+    ${typeof draftBannerHtml === 'function' ? draftBannerHtml('order') : ''}
     <div class="card">
       <div class="tiny muted" style="margin-bottom:6px">العميل</div>
       <button class="row" style="border:0;padding:0" data-act="pick-customer">
@@ -150,6 +152,7 @@ function viewNewOrder() {
             <input class="pick-qty" data-id="${p.id}" type="number" step="${qtyStepAttr(p.unit)}" min="0.001" inputmode="decimal" value="${roundQty(pQty)}"
                    style="width:70px;height:32px;text-align:center;border:1px solid var(--line);border-radius:8px">
             <button class="btn btn-sm" style="margin-inline-start:auto" data-act="cart-add" data-id="${p.id}">${inCart ? 'تحديث' : ICON.plus + ' ضيف'}</button>
+            <button class="icon-btn" style="width:32px;height:32px" data-act="product-edit" data-id="${p.id}" title="تعديل الصنف" aria-label="تعديل الصنف">${ICON.edit}</button>
           </div>
           <div class="tiny" id="pwarn-${p.id}" style="color:var(--red);margin-top:4px;${Number(pPrice) < Number(p.cost_price) ? '' : 'display:none'}">تحت التكلفة — التكلفة ${money(p.cost_price)} والسعر ${money(pPrice)}</div>
         </div>`;
@@ -246,7 +249,7 @@ function cartHtml() {
     ${S.cart.map((c) => `
       <div style="padding:10px 0;border-bottom:1px solid var(--line)">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
-          <div class="t">${esc(c.name)}</div>
+          <div class="t">${esc(c.name)} <button class="icon-btn" style="width:26px;height:26px;vertical-align:middle" data-act="product-edit" data-id="${c.product_id}" title="تعديل الصنف" aria-label="تعديل الصنف">${ICON.edit}</button></div>
           <div class="amt num" id="amt-${c.product_id}">${money(c.unit_price * c.qty)}</div>
         </div>
         <div class="s tiny muted" id="sum-${c.product_id}">${money(c.unit_price)} × ${nfmt(c.qty)}${c.unit ? ' ' + esc(c.unit) : ''}</div>
@@ -481,6 +484,7 @@ async function saveOrderNow() {
       S.customerId = null;
       S.addSearch = '';
       S.editOrderId = null;
+      if (typeof draftClear === 'function') draftClear('order');
       toast('التعديل اتحفظ ✓');
       go('#/order/' + (rec && rec.id ? rec.id : editId));
       return;
@@ -505,6 +509,7 @@ async function saveOrderNow() {
     S.meta = { delivery: 0, discount: 0, notes: '', payment: 'cash' };
     S.customerId = null;
     S.addSearch = '';
+    if (typeof draftClear === 'function') draftClear('order');
     toast('الطلب اتحفظ ✓');
     go('#/order/' + order.id);
   } catch (e) {
