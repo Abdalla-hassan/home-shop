@@ -124,10 +124,23 @@ function buildNav() {
   $('#tabbar').innerHTML = NAV.filter((n) => TAB_KEYS.includes(n.key)).map((n) =>
     `<button class="tab ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`
   ).join('');
+  const chip = (n) => `<button class="nav-chip ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`;
+  const top = $('#topnav');
+  if (top) {
+    top.innerHTML =
+      NAV.map(chip).join('') +
+      `<span class="nav-sep"></span>` +
+      `<button class="nav-chip ${/^#\/backup/.test(location.hash) ? 'active' : ''}" data-act="go" data-href="#/backup">${ICON.shield}<span>نسخة احتياطية</span></button>` +
+      `<button class="nav-chip ${/^#\/password/.test(location.hash) ? 'active' : ''}" data-act="go" data-href="#/password">${ICON.lock}<span>كلمة السر</span></button>` +
+      `<button class="nav-chip" data-act="signout">${ICON.out}<span>${DB.mode === 'cloud' ? 'خروج' : 'تصفير'}</span></button>`;
+    const act = top.querySelector('.nav-chip.active');
+    if (act && act.scrollIntoView) { try { act.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} }
+  }
   const groups = NAV_GROUPS.map((g) => navGroupHtml(g.key, active)).join('');
   const drawer = $('#drawer-links');
   if (drawer) drawer.innerHTML = groups;
-  $('#sidebar').innerHTML = `<div class="brand-mark" style="padding:6px 12px 10px;font-size:12px">${esc(BIZ.name)}</div>` + groups;
+  const side = $('#sidebar');
+  if (side) side.innerHTML = `<div class="brand-mark" style="padding:6px 12px 10px;font-size:12px">${esc(BIZ.name)}</div>` + groups;
 }
 
 function openDrawer() {
