@@ -432,12 +432,16 @@ function viewInvoice(id) {
       </div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
-      <button class="btn btn-primary" style="flex:1;min-width:150px" data-act="print" data-target=".invoice-sheet" data-title="فاتورة ${esc(String(o.order_no))}">${ICON.print} طباعة / حفظ PDF</button>
-      <button class="btn" style="flex:1;min-width:130px" data-act="invoice-share" data-id="${o.id}">${ICON.share || ''} مشاركة الفاتورة</button>
+      <button class="btn btn-primary" style="flex:1;min-width:170px" data-act="invoice-image" data-kind="sale" data-id="${o.id}">${ICON.image} مشاركة كصورة</button>
+      <button class="btn" style="flex:1;min-width:150px" data-act="print" data-target=".invoice-sheet" data-title="فاتورة ${esc(String(o.order_no))}">${ICON.print} طباعة / حفظ PDF</button>
+      <button class="btn" style="flex:1;min-width:130px" data-act="invoice-share" data-id="${o.id}">${ICON.share || ''} مشاركة كلينك</button>
       <button class="btn" style="flex:1;min-width:130px" data-act="order-open" data-id="${o.id}">تفاصيل الطلب</button>
     </div>
   `;
-  return { title: 'الفاتورة', html, back: true };
+  return {
+    title: 'الفاتورة', html, back: true,
+    after() { if (typeof warmInvoiceImages === 'function') warmInvoiceImages(); }
+  };
 }
 
 async function saveOrder() {
