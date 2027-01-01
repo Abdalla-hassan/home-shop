@@ -14,7 +14,7 @@ function viewCustomers() {
   const html = `
     ${list.length ? `<div class="list">${list.map((c) => {
       const s = customerStats(c);
-      return `<button class="row" data-act="customer-open" data-id="${c.id}">
+      return `<button class="row" data-act="stmt-customer" data-id="${c.id}">
         <div class="thumb">${esc(c.name.slice(0, 1))}</div>
         <div class="main"><div class="t">${esc(c.name)} ${s.due > 0 ? `<span class="pill danger">مستحق ${nfmt(s.due)}</span>` : ''}</div><div class="s">${esc(c.phone || 'بدون رقم')} • ${s.count} طلب</div></div>
         <div class="end"><div class="amt num">${money0(s.total)}</div><div class="sub">إجمالي المشتريات</div></div>
@@ -182,8 +182,20 @@ document.addEventListener('click', async (e) => {
     case 'orders-filter': S.orderFilter = id; route(); break;
     case 'pay-type': S.meta.payment = id; route(); break;
     case 'acc-tab': S_ACC.tab = id; route(); break;
-    case 'stmt-customer': customerStatement(id); break;
-    case 'stmt-supplier': supplierStatement(id); break;
+    case 'stmt-customer': go('#/statement/customer/' + id); break;
+    case 'stmt-supplier': go('#/statement/supplier/' + id); break;
+    case 'stmt-customer-pay': customerStatement(id); break;
+    case 'stmt-supplier-pay': supplierStatement(id); break;
+    case 'stmt-print': window.print(); break;
+    case 'stmt-reset': S_STMT.from = ''; S_STMT.to = ''; S_STMT.type = 'all'; route(); break;
+    case 'stmt-quick': {
+      const now = new Date();
+      const iso = (d) => d.toISOString().slice(0, 10);
+      if (id === 'all') { S_STMT.from = ''; S_STMT.to = ''; }
+      else if (id === 'month') { S_STMT.from = iso(new Date(now.getFullYear(), now.getMonth(), 1)); S_STMT.to = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0)); }
+      else { S_STMT.from = iso(new Date(now.getFullYear(), now.getMonth() - 1, 1)); S_STMT.to = iso(new Date(now.getFullYear(), now.getMonth(), 0)); }
+      route(); break;
+    }
     case 'sale-return': saleReturnSheet(id); break;
     case 'reserve-convert': reserveConvertSheet(id); break;
     case 'reserve-do': {
