@@ -357,6 +357,16 @@ function productSheet(id) {
   `);
 }
 
+function highlightNewProduct(pid) {
+  if (!pid) return;
+  const el = document.querySelector('#prod-picker [data-id="' + pid + '"], #pur-picker [data-id="' + pid + '"]');
+  if (!el) return;
+  const row = el.closest('.row') || el;
+  row.classList.add('flash');
+  try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { row.scrollIntoView(); }
+  setTimeout(() => row.classList.remove('flash'), 2600);
+}
+
 function stockSheet(id) {
   const p = DB.data.products.find((x) => x.id === id);
   if (!p) return;
