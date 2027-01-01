@@ -4,6 +4,14 @@
    2) Supabase: لما تتحط supabaseUrl + supabaseAnonKey في config.js
    نفس الواجهة (window.DB) في الحالتين، فالشاشات مش بتفرق.
    =================================================================== */
+
+/* تاريخ اليوم بالتوقيت المحلي (مش UTC) — عشان الفواتير اللي بتتعمل بعد نص الليل متتسجلش بيوم غلط */
+const localISO = (d) => {
+  const x = d ? new Date(d) : new Date();
+  return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+};
+
+
 (function () {
   const cfg = window.APP_CONFIG || {};
   const CLOUD = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
@@ -46,7 +54,7 @@
     ];
 
     const today = new Date();
-    const iso = (d) => d.toISOString().slice(0, 10);
+    const iso = (d) => localISO(d);
     const daysAgo = (n) => { const d = new Date(today); d.setDate(d.getDate() - n); return iso(d); };
 
     // مولّد أرقام شبه عشوائي ثابت عشان البيانات متتغيرش كل مرة
@@ -351,7 +359,7 @@
       const d = this.data;
       const id = uid();
       const rec = Object.assign({
-        id, status: 'new', order_date: new Date().toISOString().slice(0, 10),
+        id, status: 'new', order_date: localISO(),
         paid: 0, created_at: new Date().toISOString()
       }, order);
       // رقم الفاتورة بيتحدد من السيرفر (order_no_seq) — مش من المتصفح
@@ -440,7 +448,7 @@
     async savePurchase(purchase, items) {
       const d = this.data;
       const id = uid();
-      const rec = Object.assign({ id, purchase_date: new Date().toISOString().slice(0, 10), created_at: new Date().toISOString() }, purchase);
+      const rec = Object.assign({ id, purchase_date: localISO(), created_at: new Date().toISOString() }, purchase);
       // رقم فاتورة المشتريات من السيرفر كمان (purchase_no_seq)
       delete rec.purchase_no;
       let seq = CLOUD ? null : ((d.meta.purchase_seq = (d.meta.purchase_seq || 0) + 1));
@@ -513,7 +521,7 @@
 
     async addExpense(row) {
       const d = this.data;
-      const rec = { id: uid(), type: row.type || 'عام', note: row.note || '', amount: Number(row.amount) || 0, method: row.method || 'cash', spent_at: row.spent_at || new Date().toISOString().slice(0, 10), created_at: new Date().toISOString() };
+      const rec = { id: uid(), type: row.type || 'عام', note: row.note || '', amount: Number(row.amount) || 0, method: row.method || 'cash', spent_at: row.spent_at || localISO(), created_at: new Date().toISOString() };
       if (CLOUD) { await rest('/expenses', { method: 'POST', body: rec }); await pullAll(); }
       else { d.expenses = d.expenses || []; d.expenses.unshift(rec); localSave(); }
     },
