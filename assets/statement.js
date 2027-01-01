@@ -237,8 +237,6 @@ function viewStatement(kind, id) {
       </label>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-sm" data-act="stmt-reset" style="flex:1">مسح الفلاتر</button>
-        <button class="btn btn-sm btn-primary" data-act="stmt-image" style="flex:1">${ICON.image} مشاركة كصورة</button>
-        <button class="btn btn-sm" data-act="stmt-print" style="flex:1">${ICON.print} طباعة / PDF</button>
       </div>
     </div>
 
@@ -318,11 +316,12 @@ function viewStatement(kind, id) {
     ${view.length ? '' : `<div class="card"><div class="empty"><p>مفيش حركات في الفترة دي.</p></div></div>`}
     `}
 
-    <div class="no-print" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-      <button class="btn" style="flex:1" data-act="${isCustomer ? 'stmt-customer-pay' : 'stmt-supplier-pay'}" data-id="${party.id}">تسجيل دفعة</button>
-      <button class="btn" style="flex:1" data-act="${isCustomer ? 'customer-open' : 'supplier-edit'}" data-id="${party.id}">بيانات ${isCustomer ? 'العميل' : 'المورد'}</button>
+    <div class="sticky-cta no-print wrap" style="margin-top:14px">
+      <button class="btn btn-primary" data-act="stmt-print">${ICON.print} طباعة / PDF</button>
+      <button class="btn" data-act="stmt-image">${ICON.image} مشاركة كصورة</button>
+      <button class="btn" data-act="${isCustomer ? 'stmt-customer-pay' : 'stmt-supplier-pay'}" data-id="${party.id}">تسجيل دفعة</button>
+      <button class="btn" data-act="${isCustomer ? 'customer-open' : 'supplier-edit'}" data-id="${party.id}">بيانات ${isCustomer ? 'العميل' : 'المورد'}</button>
     </div>
-    <p class="tiny muted no-print" style="margin-top:10px">من «طباعة / حفظ PDF» تقدر تحفظ الكشف PDF أو تطبعه على A5.</p>
   `;
 
   S_STMT.last = {
