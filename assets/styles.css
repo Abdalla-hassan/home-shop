@@ -623,3 +623,9 @@ body.printing-doc .p-doc .doc-only { display: block; }
 .p-doc .inv-head { flex-wrap: wrap; gap: 6px; }
 .p-doc .inv-note { max-width: 100%; }
 .p-doc .inv-totals { min-width: 100%; }
+
+/* الرئيسية لوحدها فوق في قائمة الموبايل */
+#drawer-links .nav-standalone { display: flex; flex-direction: column; gap: 2px; }
+#drawer-links .nav-standalone .nav-chip { width: 100%; justify-content: flex-start; padding: 11px 12px; border-radius: 12px; font-size: 15px; }
+#drawer-links .nav-standalone .nav-chip svg { width: 19px; height: 19px; }
+#drawer-links .nav-standalone-sep { height: 1px; background: var(--line); margin: 8px 12px; }
