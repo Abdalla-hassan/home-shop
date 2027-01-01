@@ -262,9 +262,32 @@ function routeInner() {
   window.__lastPath = path;
   $('#view').innerHTML = out.html;
   buildNav();
+  syncCta();
   if (!keepScroll) window.scrollTo(0, 0);
   if (out.after) out.after();
 }
+
+/* الشريط السفلي الثابت: نقيس ارتفاعه ونسيب مساحة تحته عشان ميغطيش أي زراير */
+function syncCta() {
+  const cta = document.querySelector('#view .sticky-cta');
+  document.body.classList.toggle('has-cta', !!cta);
+  const h = cta ? Math.ceil(cta.getBoundingClientRect().height) : 0;
+  if (h) document.documentElement.style.setProperty('--cta-h', h + 'px');
+}
+window.addEventListener('resize', syncCta);
+window.addEventListener('orientationchange', () => setTimeout(syncCta, 250));
+
+/* الكيبورد مفتوح: نخفي الشريط الثابت مؤقتًا عشان ميغطيش الحقول */
+document.addEventListener('focusin', (e) => {
+  const t = e.target;
+  if (t && t.matches && t.matches('input, textarea, select')) document.body.classList.add('kb-open');
+});
+document.addEventListener('focusout', () => {
+  setTimeout(() => {
+    const a = document.activeElement;
+    if (!a || !a.matches || !a.matches('input, textarea, select')) document.body.classList.remove('kb-open');
+  }, 150);
+});
 
 window.__showLogin = function () {
   try {
