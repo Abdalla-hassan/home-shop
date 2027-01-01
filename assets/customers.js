@@ -210,7 +210,8 @@ document.addEventListener('click', async (e) => {
         route();
         toast('اتحذف الصنف ✓');
       } catch (err) {
-        toast('مش قدر يتمسح: ' + String((err && err.message) || err).slice(0, 70));
+        openSheet('مش ممكن يتمسح', `<p class="tiny">${esc(String((err && err.message) || err))}</p>
+          <button class="btn btn-block" data-act="sheet-close">تمام</button>`);
       }
       break;
     }
