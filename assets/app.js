@@ -165,6 +165,7 @@ if (typeof document !== 'undefined' && !window.__navToggleHooked) {
     const head = e.target.closest('[data-act="nav-toggle"]');
     if (!head) return;
     e.preventDefault();
+    e.stopPropagation();
     const g = head.dataset.id;
     NAV_OPEN[g] = !navGroupOpen(g, currentNavKey());
     buildNav();
