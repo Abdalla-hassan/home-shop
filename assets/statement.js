@@ -73,8 +73,18 @@ function supplierStmtLines(sid) {
     const groups = {};
     (d.movements || []).filter((m) => String(m.note || '').indexOf('شراء من ' + name) === 0).forEach((m) => {
       const day = stmtDay(m.created_at);
-      const key = day + '|' + m.note;
-      if (!groups[key]) groups[key] = { date: day, ts: day, seq: 800000 + Object.keys(groups).length, type: 'invoice', label: m.note, way: 'آجل', charge: 0, pay: 0 };
+      const note = String(m.note || '');
+      const num = (note.match(/ش-(\d+)/) || [])[1];
+      const exp = (note.match(/صلاحية\s*(\S+)/) || [])[1];
+      const key = day + '|' + note;
+      if (!groups[key]) {
+        groups[key] = {
+          date: day, ts: day, seq: num ? 1000 + Number(num) : 800000 + Object.keys(groups).length,
+          type: 'invoice',
+          label: 'فاتورة مشتريات' + (num ? ' #' + num : '') + (exp ? ' — صلاحية ' + exp : ''),
+          way: 'آجل', charge: 0, pay: 0
+        };
+      }
       groups[key].charge += Number(m.qty) * Number(m.unit_cost);
     });
     Object.values(groups).forEach((g) => { g.charge = Math.round(g.charge * 100) / 100; lines.push(g); });
@@ -83,9 +93,9 @@ function supplierStmtLines(sid) {
   rets.forEach((r) => {
     const day = stmtDay(r.created_at);
     if (r.kind === 'purchase_discount') {
-      lines.push({ date: day, ts: day, type: 'discount', label: 'خصم مشتريات' + (r.reason ? ' — ' + r.reason : ''), way: '—', charge: 0, pay: Number(r.amount) });
+      lines.push({ date: day, ts: day, seq: 950000, type: 'discount', label: 'خصم مشتريات' + (r.reason ? ' — ' + r.reason : ''), way: '—', charge: 0, pay: Number(r.amount) });
     } else {
-      lines.push({ date: day, ts: day, type: 'return', label: 'مرتجع مشتريات' + (r.product_name ? ' — ' + r.product_name : ''), way: '—', charge: 0, pay: Number(r.amount) });
+      lines.push({ date: day, ts: day, seq: 950000, type: 'return', label: 'مرتجع مشتريات' + (r.product_name ? ' — ' + r.product_name : ''), way: '—', charge: 0, pay: Number(r.amount) });
     }
   });
 
@@ -95,11 +105,11 @@ function supplierStmtLines(sid) {
     const rest = Math.round((paidOnSup - pays.reduce((a, p) => a + Number(p.amount), 0)) * 100) / 100;
     if (rest > 0.01) {
       const first = lines.length ? lines.map((l) => l.date).sort()[0] : stmtDay(new Date().toISOString());
-      lines.push({ date: first, ts: first, type: 'pay', label: 'مدفوع للمورد', way: 'كاش', charge: 0, pay: rest });
+      lines.push({ date: first, ts: first, seq: 900000, type: 'pay', label: 'مدفوع للمورد', way: 'كاش', charge: 0, pay: rest });
     }
   } else if (paidOnSup > 0.01) {
     const first = lines.length ? lines.map((l) => l.date).sort()[0] : stmtDay(new Date().toISOString());
-    lines.push({ date: first, ts: first, type: 'pay', label: 'مدفوع للمورد', way: 'كاش', charge: 0, pay: paidOnSup });
+    lines.push({ date: first, ts: first, seq: 900000, type: 'pay', label: 'مدفوع للمورد', way: 'كاش', charge: 0, pay: paidOnSup });
   }
 
   const auth = Math.round((Number(sup.total_purchases || 0) - paidOnSup) * 100) / 100;
