@@ -471,6 +471,8 @@ document.addEventListener('click', async (e) => {
     case 'purchase-discount': purchaseDiscountSheet(id); break;
     case 'report-range': S.reportRange = id; S.reportFrom = ''; S.reportTo = ''; route(); break;
     case 'report-print': window.print(); break;
+    case 'invoice-image': await shareInvoiceImage(el.dataset.kind || 'sale', id); break;
+    case 'invoice-image-preview': await previewInvoiceImage(el.dataset.kind || 'sale', id); break;
     case 'export-products': exportProducts(); break;
     case 'export-customers': exportCustomers(); break;
     case 'export-suppliers': exportSuppliers(); break;
