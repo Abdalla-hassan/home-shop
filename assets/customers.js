@@ -14,6 +14,7 @@ function viewCustomers() {
   const html = `
     <div class="btn-row">
       <button class="btn btn-primary" data-act="pay-customer-new">${ICON.wallet} دفعة عميل</button>
+      <button class="btn btn-sm" data-act="export-customers">${ICON.download} تصدير Excel</button>
     </div>
     ${list.length ? `<div class="list">${list.map((c) => {
       const s = customerStats(c);
@@ -137,8 +138,9 @@ function viewReports() {
       <div class="meta-line"><b>إجمالي المبيعات: ${money0(st.sales)} ${esc(BIZ.currency)} • إجمالي المشتريات: ${money0(purTotal)} ${esc(BIZ.currency)}</b></div>
     </div>
 
-    <div class="no-print" style="display:flex;justify-content:flex-end;margin-bottom:10px">
-      <button class="btn btn-sm btn-primary" data-act="report-print">طباعة / حفظ PDF</button>
+    <div class="no-print" style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px">
+      <button class="btn btn-sm btn-primary" data-act="report-print">${ICON.print} طباعة / حفظ PDF</button>
+      <button class="btn btn-sm" data-act="export-report">${ICON.download} تصدير Excel</button>
     </div>
     <div class="segmented no-print">${ranges.map(([k, l]) => `<button class="chip ${S.reportRange === k ? 'active' : ''}" data-act="report-range" data-id="${k}">${l}</button>`).join('')}</div>
     <div class="card no-print" style="margin-top:10px">
@@ -435,6 +437,10 @@ document.addEventListener('click', async (e) => {
     case 'purchase-discount': purchaseDiscountSheet(id); break;
     case 'report-range': S.reportRange = id; S.reportFrom = ''; S.reportTo = ''; route(); break;
     case 'report-print': window.print(); break;
+    case 'export-products': exportProducts(); break;
+    case 'export-customers': exportCustomers(); break;
+    case 'export-suppliers': exportSuppliers(); break;
+    case 'export-report': exportReport(); break;
     case 'order-open': go('#/order/' + id); break;
     case 'order-cancel': {
       const backTo = S.editOrderId ? ('#/order/' + S.editOrderId) : '#/orders';
