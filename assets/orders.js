@@ -122,7 +122,7 @@ function viewNewOrder() {
       </button>
     </div>
 
-    <div class="section-head"><h2>أضف أصناف</h2><span class="tiny muted">${prods.length} صنف</span></div>
+    <div class="section-head"><h2>أضف أصناف</h2><button class="link" data-act="product-new">${ICON.plus} صنف جديد</button></div>
     <div class="search">${ICON.search}<input id="add-search" placeholder="دوّر على صنف تضيفه…" value="${esc(S.addSearch || '')}"></div>
     <div class="list" id="prod-picker">
       ${prods.filter((p) => !S.addSearch || p.name.includes(S.addSearch)).slice(0, 40).map((p) => {
