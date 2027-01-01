@@ -236,6 +236,17 @@ function routeInner() {
   if (out.after) out.after();
 }
 
+window.__sessionExpired = function () {
+  try {
+    const login = document.getElementById('login');
+    const shell = document.getElementById('shell');
+    if (login) login.hidden = false;
+    if (shell) shell.hidden = true;
+    const err = document.getElementById('login-err');
+    if (err) { err.textContent = 'انتهت الجلسة — سجّل دخول تاني بنفس الحساب.'; err.hidden = false; }
+  } catch (e) {}
+};
+
 const go = (href) => { if (location.hash === href) route(); else location.hash = href; };
 
 /* ---------------- الشيت والتوست ---------------- */
