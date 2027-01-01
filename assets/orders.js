@@ -6,14 +6,18 @@ function viewOrders() {
   const all = DB.data.orders.slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
   const f = S.orderFilter;
   const list = f === 'all' ? all : all.filter((o) => o.status === f);
-  const tabs = [['all', 'الكل'], ['new', 'جديد'], ['confirmed', 'مؤكد'], ['delivered', 'تم التسليم'], ['canceled', 'ملغي']];
+  const tabs = [['all', 'الكل'], ['new', 'جديد'], ['confirmed', 'مؤكد'], ['reserved', 'المحجوز'], ['delivered', 'تم التسليم'], ['canceled', 'ملغي']];
   const sum = list.filter((o) => isSale(o)).reduce((a, o) => a + Number(o.total), 0);
+  const resSum = list.filter((o) => o.status === 'reserved').reduce((a, o) => a + Number(o.total), 0);
+  const bits = [`${list.length} ${list.length === 1 ? 'طلب' : 'طلبات'}`];
+  if (list.some((o) => isSale(o))) bits.push(`مبيعات ${money(sum)}`);
+  if (resSum) bits.push(`حجوزات ${money(resSum)} (مش محسوبة مبيعات)`);
 
   const html = `
     <div class="segmented">
       ${tabs.map(([k, l]) => `<button class="chip ${f === k ? 'active' : ''}" data-act="orders-filter" data-id="${k}">${l}</button>`).join('')}
     </div>
-    <div class="tiny muted" style="margin:2px 2px 10px">${list.length} طلب • إجمالي ${money(sum)}</div>
+    <div class="tiny muted" style="margin:2px 2px 10px">${bits.join(' • ')}</div>
     ${list.length ? `<div class="list">${list.map(orderRow).join('')}</div>`
       : `<div class="card"><div class="empty"><div class="ic">${ICON.cart}</div><h3>مفيش طلبات هنا</h3><p>جرّب فلتر تاني أو ابدأ طلب جديد.</p></div></div>`}
   `;
