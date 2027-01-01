@@ -339,9 +339,9 @@ a { color: var(--brand); text-decoration: none; }
 .inv-table th:first-child, .inv-table td:first-child, .inv-table .s { text-align: start; }
 .inv-table .c { text-align: center; }
 .inv-table .e { text-align: end; }
-.inv-foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; }
+.inv-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
 .inv-note { font-size: 11px; color: var(--ink-2); max-width: 55%; line-height: 1.5; }
-.inv-totals { min-width: 46%; font-size: 12.5px; }
+.inv-totals { min-width: 46%; flex: 1 1 46%; font-size: 12.5px; }
 .inv-totals .line { display: flex; justify-content: space-between; padding: 3px 0; color: var(--ink-2); }
 .inv-totals .line b { color: var(--ink); }
 .inv-totals .grand { border-top: 1px solid var(--ink); margin-top: 5px; padding-top: 6px; font-size: 15px; font-weight: 700; color: var(--ink); }
@@ -601,3 +601,22 @@ body.printing-doc .p-doc .list { box-shadow: none; border: 1px solid #ddd; }
 .doc-only { display: none; }
 body.printing-doc .p-doc .doc-only { display: block; }
 @media print { body.printing-doc .p-doc .doc-only { display: block; } }
+
+/* ---- الفاتورة على الشاشات الضيقة ونسخة الطباعة/المشاركة ---- */
+@media (max-width: 480px) {
+  .inv-head { flex-wrap: wrap; gap: 6px; }
+  .inv-meta { text-align: start; }
+  .inv-note { max-width: 100%; }
+  .inv-totals { min-width: 100%; }
+  .inv-table { table-layout: fixed; }
+  .inv-table th, .inv-table td { padding: 5px 3px; font-size: 11px; white-space: normal; word-break: break-word; }
+  .inv-table .num { white-space: nowrap; }
+}
+.p-doc { width: 100%; max-width: 100%; overflow-x: hidden; }
+.p-doc .invoice-sheet { width: 100%; max-width: 100%; }
+.p-doc .inv-table { table-layout: fixed; }
+.p-doc .inv-table th, .p-doc .inv-table td { white-space: normal; word-break: break-word; }
+.p-doc .inv-table .num { white-space: nowrap; }
+.p-doc .inv-head { flex-wrap: wrap; gap: 6px; }
+.p-doc .inv-note { max-width: 100%; }
+.p-doc .inv-totals { min-width: 100%; }
