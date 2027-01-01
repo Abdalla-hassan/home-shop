@@ -68,7 +68,7 @@ function viewAccounts() {
             </div>
             <div class="end">
               <div class="amt num" style="color:${due > 0 ? 'var(--red)' : 'var(--green)'}">${nfmt(due)}</div>
-              <div class="sub">${due > 0 ? 'مستحق' : 'مسدد'}</div>
+              <div class="sub">${due > 0 ? 'مستحق' : (due < 0 ? 'رصيد له' : 'الرصيد')}</div>
             </div>
           </button>`).join('')}</div>`
         : `<div class="card"><div class="empty"><div class="ic">${ICON.users}</div><h3>مفيش عملاء</h3></div></div>`)
@@ -81,7 +81,7 @@ function viewAccounts() {
             </div>
             <div class="end">
               <div class="amt num" style="color:${due > 0 ? 'var(--red)' : 'var(--green)'}">${nfmt(Math.abs(due))}</div>
-              <div class="sub">${due > 0 ? 'له عندنا' : (due < 0 ? 'رصيد لنا عنده' : 'مسدد')}</div>
+              <div class="sub">${due > 0 ? 'له عندنا' : (due < 0 ? 'رصيد لنا عنده' : 'الرصيد')}</div>
             </div>
           </button>`).join('')}</div>`
         : `<div class="card"><div class="empty"><div class="ic">${ICON.wallet}</div><h3>مفيش موردين</h3><p>ابدأ بمورد جديد من الزرار فوق.</p></div></div>`}`}
