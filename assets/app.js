@@ -115,7 +115,7 @@ function closeDrawer() {
 function currentNavKey() {
   const p = location.hash.replace(/^#/, '') || '/';
   if (p.startsWith('/order')) return 'orders';
-  if (p.startsWith('/products')) return 'products';
+  if (p.startsWith('/product')) return 'products';
   if (p.startsWith('/customers')) return 'customers';
   if (p.startsWith('/reports')) return 'home';
   if (p.startsWith('/accounts')) return 'accounts';
@@ -146,6 +146,7 @@ function routeInner() {
   let out;
   if (!parts.length) out = viewHome();
   else if (parts[0] === 'products') out = viewProducts();
+  else if (parts[0] === 'product') out = viewProduct(parts[1]);
   else if (parts[0] === 'orders') out = viewOrders();
   else if (parts[0] === 'order' && parts[1] === 'new') out = viewNewOrder();
   else if (parts[0] === 'order') out = viewOrder(parts[1]);
@@ -341,46 +342,6 @@ function orderRow(o) {
 }
 
 /* ---------------- الأصناف ---------------- */
-function viewProducts() {
-  const q = S.prodSearch.trim();
-  const list = DB.data.products.filter((p) => !q || (p.name + ' ' + (p.category || '')).toLowerCase().includes(q.toLowerCase()));
-  const html = `
-    <div class="search">${ICON.search}<input id="prod-search" placeholder="دوّر على صنف…" value="${esc(q)}"></div>
-    ${list.length ? `<div class="list">${list.map((p) => {
-      const low = Number(p.stock_qty) <= Number(p.low_stock_at || 0);
-      const soon = p.expiry_date && (new Date(p.expiry_date) - new Date()) / 864e5 < 60;
-      return `<button class="row" data-act="product-edit" data-id="${p.id}">
-        <div class="thumb">${esc(p.name.slice(0, 1))}</div>
-        <div class="main">
-          <div class="t">${esc(p.name)}</div>
-          <div class="s">${esc(p.category || '')}${p.unit ? ' • ' + esc(p.unit) : ''} • بيع ${nfmt(p.sale_price)}</div>
-        </div>
-        <div class="end">
-          ${Number(p.stock_qty) === 0 ? '<span class="pill danger">خلص</span>'
-            : low ? `<span class="pill warn">${nfmt(p.stock_qty)} متبقي</span>`
-            : `<span class="pill plain">${nfmt(p.stock_qty)} متاح</span>`}
-          ${soon ? '<div class="sub">الصلاحية قربت</div>' : ''}
-        </div>
-      </button>`;
-    }).join('')}</div>`
-      : `<div class="card"><div class="empty"><div class="ic">${ICON.box}</div><h3>مفيش نتايج</h3><p>جرّب كلمة تانية أو ضيف صنف جديد.</p></div></div>`}
-  `;
-  return {
-    title: 'الأصناف', html,
-    action: { act: 'product-new', icon: ICON.plus },
-    after() {
-      const inp = $('#prod-search');
-      if (inp) inp.addEventListener('input', (e) => {
-        S.prodSearch = e.target.value;
-        const caret = e.target.selectionStart;
-        route();
-        const again = $('#prod-search');
-        if (again) { again.focus(); again.setSelectionRange(caret, caret); }
-      });
-    }
-  };
-}
-
 function productSheet(id) {
   const p = id ? DB.data.products.find((x) => x.id === id) : {};
   const v = (k, d) => (p[k] != null ? p[k] : (d == null ? '' : d));
