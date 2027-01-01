@@ -255,7 +255,7 @@ function viewStatement(kind, id) {
 
     ${mode === 'summary' ? `
     <div class="section-head"><h2>المجاميع</h2><span class="tiny muted">${months.length} شهر</span></div>
-    <div class="table-wrap">
+    <div class="table-wrap flow">
       <table class="dtable stmt-table">
         <thead>
           <tr><th>الشهر</th><th>حركات</th><th class="col-charge">${isCustomer ? 'عليه' : 'له'}</th><th class="col-pay">${isCustomer ? 'دفع' : 'دفعنا'}</th><th class="col-bal">الرصيد</th></tr>
@@ -279,7 +279,7 @@ function viewStatement(kind, id) {
     ${months.length ? '' : `<div class="card"><div class="empty"><p>مفيش حركات في الفترة دي.</p></div></div>`}
     ` : `
     <div class="section-head"><h2>الحركات</h2><span class="tiny muted">${view.length} حركة</span></div>
-    <div class="table-wrap">
+    <div class="table-wrap flow">
       <table class="dtable stmt-table">
         <thead>
           <tr><th>التاريخ</th><th class="lbl">البيان</th><th class="col-charge">${isCustomer ? 'عليه' : 'له'}</th><th class="col-pay">${isCustomer ? 'دفع' : 'دفعنا'}</th><th class="col-bal">الرصيد</th></tr>
