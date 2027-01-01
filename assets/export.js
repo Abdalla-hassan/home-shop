@@ -179,10 +179,21 @@ function exportReport() {
       ]);
     });
 
+  const resRows = [['رقم الطلب', 'التاريخ', 'العميل', 'الإجمالي', 'الحالة']];
+  reserved.slice().sort((a, b) => String(a.order_date).localeCompare(String(b.order_date)))
+    .forEach((o) => resRows.push([
+      Number(o.order_no) || o.order_no,
+      xlDate(o.order_date),
+      o.customer_name || 'عميل',
+      roundMoney(Number(o.total)),
+      'محجوز — مش محسوب مبيعات'
+    ]));
+
   xlSave('تقرير-' + xlsxStamp() + '.xlsx', [
     { name: 'ملخص', rows: sum, widths: [34, 18], colStyles: [0, 0] },
     { name: 'مبيعات الأصناف', rows: topRows, widths: [30, 11, 14, 14], colStyles: [0, EXP.qty, EXP.money, EXP.money] },
     { name: 'فواتير البيع', rows: ordRows, widths: [13, 12, 24, 8, 13, 13, 13, 13], colStyles: [0, 0, 0, 0, EXP.money, EXP.money, EXP.money, 0] },
-    { name: 'فواتير المشتريات', rows: purRows, widths: [13, 12, 24, 8, 13, 13, 13], colStyles: [0, 0, 0, 0, EXP.money, EXP.money, EXP.money] }
+    { name: 'فواتير المشتريات', rows: purRows, widths: [13, 12, 24, 8, 13, 13, 13], colStyles: [0, 0, 0, 0, EXP.money, EXP.money, EXP.money] },
+    { name: 'الحجوزات', rows: resRows, widths: [12, 12, 24, 13, 26], colStyles: [0, 0, 0, EXP.money, 0] }
   ]);
 }
