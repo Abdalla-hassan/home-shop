@@ -261,6 +261,7 @@ function viewReports() {
     <p class="tiny muted no-print" style="margin-top:10px">الربح التقديري = المبيعات − تكلفة البضاعة المبيعة − المصروفات. الحجوزات مش محسوبة في المبيعات.</p>
     <div class="sticky-cta no-print wrap">
       <button class="btn btn-primary" data-act="report-print">${ICON.print} طباعة / PDF</button>
+      <button class="btn" data-act="report-image">${ICON.image} مشاركة كصورة</button>
       <button class="btn" data-act="export-report">${ICON.download} تصدير Excel</button>
     </div>
   `;
@@ -487,6 +488,7 @@ document.addEventListener('click', async (e) => {
     case 'export-customers': exportCustomers(); break;
     case 'export-suppliers': exportSuppliers(); break;
     case 'export-report': exportReport(); break;
+    case 'report-image': await shareReportImage(); break;
     case 'order-open': go('#/order/' + id); break;
     case 'order-cancel': {
       const backTo = S.editOrderId ? ('#/order/' + S.editOrderId) : '#/orders';
