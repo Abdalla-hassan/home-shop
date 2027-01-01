@@ -14,7 +14,7 @@ function viewCustomers() {
   const html = `
     <div class="btn-row">
       <button class="btn btn-primary" data-act="pay-customer-new">${ICON.wallet} دفعة عميل</button>
-      <button class="btn btn-sm" data-act="export-customers">${ICON.download} تصدير Excel</button>
+      <button class="btn btn-sm" style="flex:0 0 auto;min-width:0" data-act="export-customers">${ICON.download} تصدير Excel</button>
     </div>
     ${list.length ? `<div class="list">${list.map((c) => {
       const s = customerStats(c);
