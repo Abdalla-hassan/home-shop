@@ -196,6 +196,14 @@
     return txt ? JSON.parse(txt) : null;
   }
 
+  // تحديث إجماليات المورد بشكل ذرّي (زيادة/نقص) بدل القراءة والتعديل من الكاش
+  async function supTotals(supplierId, dTotal, dPaid) {
+    if (!supplierId) return;
+    const t = Number(dTotal) || 0, p = Number(dPaid) || 0;
+    if (!t && !p) return;
+    await rest('/rpc/add_supplier_totals', { method: 'POST', body: { p_supplier: supplierId, p_total: t, p_paid: p } });
+  }
+
   const TABLES = ['products', 'customers', 'orders', 'order_items', 'movements', 'suppliers', 'payments', 'returns', 'expenses', 'purchases', 'purchase_items'];
   const cache = { products: [], customers: [], orders: [], order_items: [], movements: [], suppliers: [], payments: [], returns: [], expenses: [], purchases: [], purchase_items: [] };
 
@@ -441,12 +449,7 @@
           await rest('/products?id=eq.' + prod.id, { method: 'PATCH', body: { stock_qty: newQty, cost_price: Math.round(newCost * 100) / 100 } });
           await rest('/movements', { method: 'POST', body: { id: uid(), product_id: prod.id, kind: 'in', qty: Number(it.qty), unit_cost: Number(it.unit_cost), note: 'فاتورة مشتريات رقم ' + seq + ' — ' + (rec.supplier_name || ''), created_at: new Date().toISOString() } });
         }
-        const sup = (d.suppliers || []).find((x) => x.id === rec.supplier_id);
-        if (sup) {
-          const body = { total_purchases: Number(sup.total_purchases || 0) + Number(rec.total) };
-          if (rec.payment_type === 'cash') body.paid = Number(sup.paid || 0) + Number(rec.total);
-          await rest('/suppliers?id=eq.' + sup.id, { method: 'PATCH', body });
-        }
+        await supTotals(rec.supplier_id, Number(rec.total) || 0, rec.payment_type === 'cash' ? (Number(rec.total) || 0) : 0);
         await pullAll();
       } else {
         d.purchases.unshift(rec);
@@ -481,8 +484,7 @@
         await rest('/returns', { method: 'POST', body: row });
         await rest('/purchase_items?id=eq.' + it.id, { method: 'PATCH', body: { qty: Number(it.qty) - qty } });
         if (prod) await rest('/products?id=eq.' + prod.id, { method: 'PATCH', body: { stock_qty: Math.max(0, Number(prod.stock_qty) - qty) } });
-        const sup = (d.suppliers || []).find((x) => x.id === pur.supplier_id);
-        if (sup) await rest('/suppliers?id=eq.' + sup.id, { method: 'PATCH', body: { total_purchases: Math.max(0, Number(sup.total_purchases || 0) - amount) } });
+        await supTotals(pur.supplier_id, -amount, 0);
         await rest('/movements', { method: 'POST', body: { id: uid(), product_id: it.product_id, kind: 'out', qty, unit_cost: Number(it.unit_cost), note: 'مرتجع مشتريات — فاتورة ' + pur.purchase_no + (reason ? ' — ' + reason : ''), created_at: new Date().toISOString() } });
         await pullAll();
       } else {
@@ -515,8 +517,7 @@
       const row = { id: uid(), kind: 'purchase_discount', supplier_id: supplierId, supplier_name: supplierName || '', product_name: 'خصم مشتريات', qty: 0, unit_price: 0, amount, reason: reason || '', created_at: new Date().toISOString() };
       if (CLOUD) {
         await rest('/returns', { method: 'POST', body: row });
-        const sup = (d.suppliers || []).find((x) => x.id === supplierId);
-        if (sup) await rest('/suppliers?id=eq.' + sup.id, { method: 'PATCH', body: { total_purchases: Math.max(0, Number(sup.total_purchases) - amount) } });
+        await supTotals(supplierId, -amount, 0);
         await pullAll();
       } else {
         d.returns.unshift(row);
@@ -568,8 +569,7 @@
       if (CLOUD) {
         await rest('/returns', { method: 'POST', body: row });
         await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: Number(p.stock_qty) - qty } });
-        const sup = (d.suppliers || []).find((x) => x.id === supplierId);
-        if (sup) await rest('/suppliers?id=eq.' + sup.id, { method: 'PATCH', body: { total_purchases: Math.max(0, Number(sup.total_purchases) - amount) } });
+        await supTotals(supplierId, -amount, 0);
         await rest('/movements', { method: 'POST', body: { id: uid(), product_id: p.id, kind: 'out', qty, unit_cost: Number(p.cost_price), note: 'مرتجع مشتريات — ' + (supplierName || '') + (reason ? ' — ' + reason : ''), created_at: new Date().toISOString() } });
         await pullAll();
       } else {
@@ -601,8 +601,7 @@
             left -= pay;
           }
         } else {
-          const sup = (d.suppliers || []).find((x) => x.id === partyId);
-          if (sup) await rest('/suppliers?id=eq.' + sup.id, { method: 'PATCH', body: { paid: Number(sup.paid || 0) + amount } });
+          await supTotals(partyId, 0, amount);
         }
         await pullAll();
       } else {
@@ -746,12 +745,10 @@
           await rest('/movements', { method: 'POST', body: { id: uid(), product_id: p.id, kind: 'in', qty: Number(it.qty), unit_cost: Number(it.unit_cost), note: 'تعديل فاتورة مشتريات رقم ' + old.purchase_no, created_at: stamp } });
         }
         if (sup) {
-          let total = Number(sup.total_purchases || 0) - Number(old.total);
-          let paid = Number(sup.paid || 0);
-          if (old.payment_type === 'cash') paid -= Number(old.total);
-          total += Number(purchase.total);
-          if (purchase.payment_type === 'cash') paid += Number(purchase.total);
-          await rest('/suppliers?id=eq.' + sup.id, { method: 'PATCH', body: { total_purchases: Math.max(0, total), paid: Math.max(0, paid) } });
+          const dTot = Number(purchase.total || 0) - Number(old.total || 0);
+          const dPaid = (purchase.payment_type === 'cash' ? Number(purchase.total || 0) : 0)
+                      - (old.payment_type === 'cash' ? Number(old.total || 0) : 0);
+          await supTotals(sup.id, dTot, dPaid);
         }
         await rest('/purchases?id=eq.' + purchaseId, { method: 'PATCH', body: Object.assign({}, purchase, { updated_at: stamp }) });
         await pullAll();
