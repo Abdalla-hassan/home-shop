@@ -380,6 +380,13 @@ document.addEventListener('click', async (e) => {
     case 'stmt-print': printStatement(); break;
     case 'stmt-image': await shareStatementImage(); break;
     case 'stmt-mode': S_STMT.mode = id === 'summary' ? 'summary' : 'detail'; route(); break;
+    case 'stmt-items-toggle': {
+      S_STMT.collapsed = S_STMT.collapsed || {};
+      const k = el.dataset.key;
+      if (S_STMT.collapsed[k]) delete S_STMT.collapsed[k]; else S_STMT.collapsed[k] = true;
+      route();
+      break;
+    }
     case 'pay-customer-new': payPartyPicker('customer'); break;
     case 'pay-supplier-new': payPartyPicker('supplier'); break;
     case 'pay-party': { const [t, pid] = String(id).split(':'); quickPaySheet(t, pid); break; }
