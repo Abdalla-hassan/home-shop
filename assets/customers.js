@@ -177,7 +177,6 @@ document.addEventListener('click', async (e) => {
 
   switch (act) {
     case 'go': closeDrawer(); go(el.dataset.href); break;
-    case 'nav-toggle': { const g = id; NAV_OPEN[g] = !navGroupOpen(g, currentNavKey()); buildNav(); break; }
     case 'product-new': productSheet(null); break;
     case 'product-edit': productSheet(id); break;
     case 'product-open': go('#/product/' + id); break;
