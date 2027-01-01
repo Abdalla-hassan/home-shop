@@ -169,6 +169,8 @@ document.addEventListener('click', async (e) => {
     case 'go': closeDrawer(); go(el.dataset.href); break;
     case 'product-new': productSheet(null); break;
     case 'product-edit': productSheet(id); break;
+    case 'product-open': go('#/product/' + id); break;
+    case 'led-reset': S_PROD.from = ''; S_PROD.to = ''; S_PROD.type = 'all'; S_PROD.supplier = 'all'; S_PROD.customer = 'all'; route(); break;
     case 'product-del':
       if (confirm('تحذف الصنف نهائي؟')) { await DB.deleteProduct(id); closeSheet(); route(); toast('اتحذف'); }
       break;
