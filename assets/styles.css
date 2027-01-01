@@ -42,6 +42,7 @@
   --shadow-1: 0 1px 2px rgba(42, 29, 24, .05);
   --shadow-2: 0 2px 4px rgba(42, 29, 24, .04), 0 14px 30px -18px rgba(42, 29, 24, .35);
   --tab-h: 64px;
+  --cta-h: 68px;
 }
 
 * { box-sizing: border-box; }
@@ -289,6 +290,12 @@ a { color: var(--brand); text-decoration: none; }
 .sticky-cta .sum { flex: 1; }
 .sticky-cta .sum .k { font-size: 11.5px; color: var(--ink-2); font-weight: 600; }
 .sticky-cta .sum .v { font-size: 19px; font-weight: 700; }
+
+/* مساحة آمنة تحت الشريط الثابت عشان مفيش حاجة تتغطى (الموبايل بس) */
+@media (max-width: 959px) {
+  body.has-cta .view { padding-bottom: calc(var(--tab-h, 64px) + var(--cta-h, 68px) + env(safe-area-inset-bottom) + 18px); }
+  body.kb-open .sticky-cta { display: none; }
+}
 
 /* ---------- الشيت ---------- */
 .sheet-backdrop { position: fixed; inset: 0; background: rgba(42, 29, 24, .38); z-index: 50; animation: fade .18s ease both; }
