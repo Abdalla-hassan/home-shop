@@ -441,3 +441,14 @@ a { color: var(--brand); text-decoration: none; }
   .table-wrap { overflow: visible !important; border: 0 !important; }
   .view { max-width: none !important; padding: 0 !important; }
 }
+
+.print-only { display: none; }
+@media print {
+  .print-only { display: block; }
+  .print-head { text-align: center; margin-bottom: 10px; border-bottom: 2px solid #000; padding-bottom: 6px; }
+  .print-head .brand-line { font-size: 18px; font-weight: 800; letter-spacing: .5px; }
+  .print-head .doc-line { font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .print-head .meta-line { font-size: 11px; margin-top: 2px; }
+  body { background: #fff !important; }
+  .view { color: #000 !important; }
+}
