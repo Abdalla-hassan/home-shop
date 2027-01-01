@@ -117,7 +117,7 @@ function viewProducts() {
       <table class="dtable">
         <thead>
           <tr>
-            <th>الصنف</th><th>الوحدة</th><th>مشتريات</th><th>مبيعات</th><th>محجوز</th>
+            <th class="lbl">الصنف</th><th>الوحدة</th><th>مشتريات</th><th>مبيعات</th><th>محجوز</th>
             <th>الرصيد</th><th>التكلفة</th><th>سعر البيع</th><th>قيمة المخزون</th><th>أقل كمية</th><th>الصلاحية</th>
           </tr>
         </thead>
