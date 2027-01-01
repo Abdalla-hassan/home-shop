@@ -316,8 +316,9 @@ a { color: var(--brand); text-decoration: none; }
 .inv-to { display: flex; justify-content: space-between; margin: 12px 0 10px; font-size: 12.5px; }
 .inv-to .lbl { color: var(--ink-3); font-size: 11px; }
 .inv-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.inv-table th { text-align: start; font-size: 11px; color: var(--ink-2); font-weight: 600; border-bottom: 1px solid var(--line); padding: 6px 4px; }
-.inv-table td { padding: 7px 4px; border-bottom: 1px solid #F2EAE1; }
+.inv-table th { text-align: center; font-size: 11px; color: var(--ink-2); font-weight: 600; border-bottom: 1px solid var(--line); padding: 6px 4px; }
+.inv-table td { padding: 7px 4px; border-bottom: 1px solid #F2EAE1; text-align: center; }
+.inv-table th:first-child, .inv-table td:first-child, .inv-table .s { text-align: start; }
 .inv-table .c { text-align: center; }
 .inv-table .e { text-align: end; }
 .inv-foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; }
@@ -428,7 +429,8 @@ a { color: var(--brand); text-decoration: none; }
 /* ---- جدول الأصناف ---- */
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 14px; background: var(--surface, #fff); }
 .dtable { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
-.dtable th, .dtable td { padding: 9px 10px; text-align: start; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.dtable th, .dtable td { padding: 9px 10px; text-align: center; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.dtable th:first-child, .dtable td:first-child, .dtable .lbl { text-align: start; }
 .dtable thead th { background: var(--surface-2, #f7f1ea); font-size: 12px; color: var(--ink-2, #6b5647); position: sticky; top: 0; }
 .dtable tbody tr:active { background: var(--brand-soft, #f6ece6); }
 .dtable tfoot th { background: var(--surface-2, #f7f1ea); font-size: 12px; }
@@ -453,7 +455,7 @@ a { color: var(--brand); text-decoration: none; }
 @media (min-width: 960px) { .stats-two { grid-template-columns: repeat(2, 1fr); } }
 .stmt-table { min-width: 0; width: 100%; font-size: 12px; table-layout: fixed; }
 .stmt-table th, .stmt-table td { padding: 8px 6px; white-space: nowrap; text-align: center; }
-.stmt-table th:first-child, .stmt-table td:first-child { width: 84px; text-align: start; }
+.stmt-table th:first-child, .stmt-table td:first-child { width: 108px; font-size: 11px; text-align: center; }
 .stmt-table th:nth-child(2), .stmt-table td:nth-child(2) { text-align: start; white-space: normal; }
 .stmt-table th:nth-child(3), .stmt-table td:nth-child(3),
 .stmt-table th:nth-child(4), .stmt-table td:nth-child(4) { width: 84px; }
@@ -466,7 +468,7 @@ a { color: var(--brand); text-decoration: none; }
 @media (max-width: 430px) {
   .stmt-table { font-size: 11px; }
   .stmt-table th, .stmt-table td { padding: 7px 4px; }
-  .stmt-table th:first-child, .stmt-table td:first-child { width: 66px; font-size: 10px; }
+  .stmt-table th:first-child, .stmt-table td:first-child { width: 72px; font-size: 9.5px; }
   .stmt-table th:nth-child(3), .stmt-table td:nth-child(3),
   .stmt-table th:nth-child(4), .stmt-table td:nth-child(4) { width: 62px; }
   .stmt-table th:nth-child(5), .stmt-table td:nth-child(5) { width: 68px; }
