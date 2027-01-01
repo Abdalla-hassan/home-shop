@@ -455,7 +455,7 @@ function stmtDraw(ctx, d, withImages) {
   const boxes = [
     ['إجمالي ' + chargeLbl, money(d.sumCharge)],
     ['إجمالي ' + payLbl, money(d.sumPay)],
-    [d.curLabel, money(Math.abs(d.cur))]
+    [d.cur === 0 ? 'الرصيد المتبقي' : d.curLabel, money(Math.abs(d.cur))]
   ];
   const gap = 12;
   const bw = (innerW - gap * 2) / 3;
@@ -557,7 +557,8 @@ function stmtDraw(ctx, d, withImages) {
   ctx.fillStyle = INV_COLORS.line;
   ctx.fillRect(L, y, innerW, 1);
   y += 20;
-  invText(ctx, 'الرصيد آخر الفترة: ' + money0(Math.abs(d.closing)) + ' ' + BIZ.currency + (d.curLabel ? ' — ' + d.curLabel : ''), W / 2, y, invFont(700, 12.5), INV_COLORS.ink, 'center');
+  const closingTail = d.closing > 0 ? (isC ? ' — عليه' : ' — له') : (d.closing < 0 ? (isC ? ' — له' : ' — له عندنا') : '');
+  invText(ctx, 'الرصيد آخر الفترة: ' + money0(Math.abs(d.closing)) + ' ' + BIZ.currency + closingTail, W / 2, y, invFont(700, 12.5), INV_COLORS.ink, 'center');
   y += 20;
   invText(ctx, BIZ.name + ' — ' + d.printedAt, W / 2, y, invFont(400, 11), INV_COLORS.ink3, 'center');
   y += PAD;
