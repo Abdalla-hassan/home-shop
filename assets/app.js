@@ -358,6 +358,12 @@ function viewHome() {
   const dueSup = (DB.data.suppliers || []).reduce((a, x) => a + Math.max(0, Number(x.total_purchases || 0) - Number(x.paid || 0)), 0);
   const recent = DB.data.orders.slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 5);
   const now = new Date();
+  // إجمالي من البداية (مش مرتبط بفترة)
+  const salesAll = DB.data.orders.filter(isSale).reduce((a, o) => a + Number(o.total || 0), 0);
+  const salesCount = DB.data.orders.filter(isSale).length;
+  const purAll = (DB.data.purchases || []).reduce((a, x) => a + Number(x.total || 0), 0);
+  const purCount = (DB.data.purchases || []).length;
+  const gap = salesAll - purAll;
 
   const html = `
     <div style="margin:2px 2px 14px">
@@ -404,6 +410,25 @@ function viewHome() {
       </div>
     </div>
 
+
+    <div class="section-head" style="margin-top:16px"><h2>الإجمالي من البداية</h2><span class="tiny muted">كل الفترة</span></div>
+    <div class="stats">
+      <div class="stat">
+        <div class="k">إجمالي المبيعات</div>
+        <div class="v num">${money0(salesAll)} <small>${esc(BIZ.currency)}</small></div>
+        <div class="foot">${salesCount} فاتورة بيع</div>
+      </div>
+      <div class="stat">
+        <div class="k">إجمالي المشتريات</div>
+        <div class="v num">${money0(purAll)} <small>${esc(BIZ.currency)}</small></div>
+        <div class="foot">${purCount} فاتورة مشتريات</div>
+      </div>
+      <div class="stat">
+        <div class="k">صافي الفرق (مبيعات − مشتريات)</div>
+        <div class="v num" style="color:${gap >= 0 ? 'var(--green)' : 'var(--red)'}">${money0(gap)} <small>${esc(BIZ.currency)}</small></div>
+        <div class="foot">${gap >= 0 ? 'المبيعات أعلى' : 'المشتريات أعلى'}</div>
+      </div>
+    </div>
 
     <div class="section-head"><h2>أصناف محتاجة طلب</h2><button class="link" data-act="go" data-href="#/products">كل الأصناف</button></div>
     ${low.length ? `<div class="list">${low.slice(0, 4).map((p) => `
