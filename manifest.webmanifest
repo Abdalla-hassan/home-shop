@@ -1,0 +1,18 @@
+{
+  "name": "COCO CRUSH — إدارة البيع",
+  "short_name": "COCO CRUSH",
+  "description": "برنامج إدارة البيع والمخزون والحسابات لـ COCO CRUSH",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./?src=pwa#/",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF6F1",
+  "theme_color": "#8A4B2A",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
