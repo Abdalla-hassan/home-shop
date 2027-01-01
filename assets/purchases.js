@@ -226,6 +226,7 @@ function viewPurchase(id) {
   return {
     title: 'فاتورة مشتريات', back: true,
     html: `
+    <div data-print>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
         <div><div class="tiny muted">فاتورة مشتريات</div><h2 style="font-size:20px">رقم ${p.purchase_no}</h2></div>
@@ -271,9 +272,13 @@ function viewPurchase(id) {
       <div class="line grand"><span>الصافي بعد المرتجع</span><b class="num">${money(Number(p.total) - retTotal)}</b></div>
     </div></div>` : ''}
 
-    <div style="display:flex;gap:8px;margin-top:14px">
-      <button class="btn btn-primary" style="flex:1" data-act="pur-edit" data-id="${p.id}">تعديل الفاتورة</button>
-      <button class="btn" data-act="pur-return" data-id="${p.id}" ${its.some((i) => Number(i.qty) > 0) ? '' : 'disabled'}>مرتجع من الفاتورة</button>
+    </div>
+
+    <div class="no-print" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn btn-primary" style="flex:1;min-width:130px" data-act="print" data-target="[data-print]">${ICON.print} طباعة A5</button>
+      <button class="btn" style="flex:1;min-width:130px" data-act="print-page" data-target="[data-print]" data-title="فاتورة مشتريات ${esc(String(p.purchase_no))}">نسخة للطباعة</button>
+      <button class="btn" style="flex:1;min-width:130px" data-act="pur-edit" data-id="${p.id}">تعديل الفاتورة</button>
+      <button class="btn" style="flex:1;min-width:130px" data-act="pur-return" data-id="${p.id}" ${its.some((i) => Number(i.qty) > 0) ? '' : 'disabled'}>مرتجع من الفاتورة</button>
     </div>
   `};
 }
