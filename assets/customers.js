@@ -303,7 +303,8 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'invoice': go('#/invoice/' + id); break;
-    case 'print': window.print(); break;
+    case 'print': printDoc(el.dataset.target || '.invoice-sheet'); break;
+    case 'print-page': openPrintPage(el.dataset.target || '.invoice-sheet', el.dataset.title || 'فاتورة'); break;
     case 'cart-add': {
       const p = DB.data.products.find((x) => x.id === id);
       if (!p) { route(); break; }
