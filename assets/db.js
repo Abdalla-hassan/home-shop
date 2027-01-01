@@ -208,6 +208,24 @@
       await pullAll();
     },
 
+    async changePassword(currentPassword, newPassword) {
+      if (!CLOUD) throw new Error('مش متاح في النسخة التجريبية');
+      const email = (session && session.user_email) || '';
+      if (!email) throw new Error('لازم تدخل تاني');
+      // تأكيد كلمة السر الحالية
+      await authRequest('/auth/v1/token?grant_type=password', { email, password: currentPassword });
+      const token = (session && session.access_token) || cfg.supabaseAnonKey;
+      const res = await fetch(cfg.supabaseUrl + '/auth/v1/user', {
+        method: 'PUT',
+        headers: { apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: newPassword })
+      });
+      if (!res.ok) throw new Error((await res.text()) || ('HTTP ' + res.status));
+      // دخول تاني بكلمة السر الجديدة
+      await this.signIn(email, newPassword);
+      return true;
+    },
+
     async signOut() {
       session = null;
       this.user = null;
