@@ -57,7 +57,10 @@ const ICON = {
   check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
   wallet: '<svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="12" rx="2.5"/><path d="M3.5 10.5h17M16 15h1.5"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
-  empty: '<svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4"/></svg>'
+  empty: '<svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4"/></svg>',
+  shield: '<svg viewBox="0 0 24 24"><path d="M12 3.5l7 2.5v6c0 4.2-3 7.4-7 8.5-4-1.1-7-4.3-7-8.5V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>',
+  out: '<svg viewBox="0 0 24 24"><path d="M14 5h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4"/><path d="M11 8l-4 4 4 4M7 12h9"/></svg>'
 };
 
 /* ---------------- الحالة ---------------- */
@@ -71,15 +74,20 @@ const S = {
 
 /* ---------------- الراوتر ---------------- */
 const NAV = [
-  { key: 'home', label: 'الرئيسية', icon: ICON.home, href: '#/' },
-  { key: 'new-order', label: 'طلب جديد', icon: ICON.plus, href: '#/order/new' },
-  { key: 'products', label: 'الأصناف', icon: ICON.box, href: '#/products' },
-  { key: 'orders', label: 'الطلبات', icon: ICON.cart, href: '#/orders' },
-  { key: 'customers', label: 'العملاء', icon: ICON.users, href: '#/customers' },
-  { key: 'suppliers', label: 'الموردين', icon: ICON.users, href: '#/suppliers' },
-  { key: 'purchases', label: 'المشتريات', icon: ICON.box, href: '#/purchases' },
-  { key: 'accounts', label: 'الحسابات', icon: ICON.wallet, href: '#/accounts' },
-  { key: 'expenses', label: 'المصروفات', icon: ICON.chart, href: '#/expenses' }
+  { key: 'home', label: 'الرئيسية', icon: ICON.home, href: '#/', group: 'sell' },
+  { key: 'new-order', label: 'طلب جديد', icon: ICON.plus, href: '#/order/new', group: 'sell' },
+  { key: 'products', label: 'الأصناف', icon: ICON.box, href: '#/products', group: 'sell' },
+  { key: 'orders', label: 'الطلبات', icon: ICON.cart, href: '#/orders', group: 'sell' },
+  { key: 'customers', label: 'العملاء', icon: ICON.users, href: '#/customers', group: 'money' },
+  { key: 'suppliers', label: 'الموردين', icon: ICON.users, href: '#/suppliers', group: 'money' },
+  { key: 'purchases', label: 'المشتريات', icon: ICON.box, href: '#/purchases', group: 'money' },
+  { key: 'accounts', label: 'الحسابات', icon: ICON.wallet, href: '#/accounts', group: 'money' },
+  { key: 'expenses', label: 'المصروفات', icon: ICON.chart, href: '#/expenses', group: 'money' }
+];
+const NAV_GROUPS = [
+  { key: 'sell', label: 'البيع' },
+  { key: 'money', label: 'الحسابات' },
+  { key: 'settings', label: 'إعدادات' }
 ];
 const TAB_KEYS = ['home', 'products', 'orders', 'customers', 'accounts'];
 
@@ -88,19 +96,28 @@ function buildNav() {
   $('#tabbar').innerHTML = NAV.filter((n) => TAB_KEYS.includes(n.key)).map((n) =>
     `<button class="tab ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`
   ).join('');
+  const link = (n) => `<button class="side-link ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`;
+  const groupHtml = () => NAV_GROUPS.map((g) => {
+    const items = NAV.filter((n) => (n.group || 'sell') === g.key);
+    return `<div class="nav-group"><div class="nav-group-title">${g.label}</div>${items.map(link).join('')}</div>`;
+  }).join('');
+  const settingsHtml = (cls) => `
+    <div class="nav-group">
+      <div class="nav-group-title">إعدادات</div>
+      <button class="side-link ${/^#\/backup/.test(location.hash) ? 'active' : ''}" data-act="go" data-href="#/backup">${ICON.shield}<span>نسخة احتياطية</span></button>
+      <button class="side-link ${/^#\/password/.test(location.hash) ? 'active' : ''}" data-act="go" data-href="#/password">${ICON.lock}<span>تغيير كلمة السر</span></button>
+      <button class="side-link" data-act="signout">${ICON.out}<span>${DB.mode === 'cloud' ? 'خروج' : 'تصفير البيانات التجريبية'}</span></button>
+      <div class="tiny muted" style="margin:6px 12px 2px">${DB.mode === 'cloud' ? 'متصل بـ Supabase' : 'نسخة تجريبية — البيانات على الجهاز'}</div>
+    </div>`;
   const drawer = $('#drawer-links');
-  if (drawer) drawer.innerHTML = NAV.map((n) =>
-    `<button class="side-link ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`
-  ).join('');
+  if (drawer) drawer.innerHTML = NAV_GROUPS.filter((g) => g.key !== 'settings').map((g) => {
+    const items = NAV.filter((n) => (n.group || 'sell') === g.key);
+    return `<div class="nav-group"><div class="nav-group-title">${g.label}</div>${items.map(link).join('')}</div>`;
+  }).join('') + settingsHtml();
   $('#sidebar').innerHTML =
     `<div class="brand-mark" style="padding:6px 12px 14px;font-size:12px">${esc(BIZ.name)}</div>` +
-    NAV.map((n) => `<button class="side-link ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`).join('') +
-    `<div style="margin-top:auto;padding:12px;display:flex;flex-direction:column;gap:4px">
-       <button class="side-link" data-act="go" data-href="#/backup">نسخة احتياطية</button>
-       <button class="side-link" data-act="go" data-href="#/password">تغيير كلمة السر</button>
-       <div class="tiny muted" style="margin:8px 0">${DB.mode === 'cloud' ? 'متصل بـ Supabase' : 'نسخة تجريبية — البيانات على الجهاز'}</div>
-       <button class="btn btn-sm btn-ghost btn-block" data-act="signout">${DB.mode === 'cloud' ? 'خروج' : 'تصفير البيانات التجريبية'}</button>
-     </div>`;
+    groupHtml().replace(/<div class="nav-group"><div class="nav-group-title">إعدادات<\/div><\/div>/, '') +
+    settingsHtml();
 }
 
 function openDrawer() {
