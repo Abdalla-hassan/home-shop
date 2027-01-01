@@ -366,6 +366,10 @@ function viewInvoice(id) {
           </div>
         </div>
         <div class="inv-thanks">${esc(BIZ.name)} — ${esc(BIZ.tagline)}${BIZ.phone ? ' • ' + esc(BIZ.phone) : ''}</div>
+        <div class="inv-qr">
+          <img src="assets/whatsapp-qr.png" alt="QR جروب واتساب">
+          <div>انضم لجروب COCO CRUSH على واتساب</div>
+        </div>
       </div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
