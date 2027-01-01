@@ -175,7 +175,7 @@ function viewNewOrder() {
       </div>
     </div>
 
-    <div class="sticky-cta no-print" style="position:sticky;margin-top:14px">
+    <div class="sticky-cta no-print" style="margin-top:14px">
       <div class="sum"><div class="k">الإجمالي</div><div class="v num" id="cta-total">${money(t.total)}</div></div>
       <button class="btn" data-act="order-cancel" style="min-width:74px">إلغاء</button>
       <button class="btn btn-primary" data-act="save-order" ${S.cart.length ? '' : 'disabled'}>${editOrder ? 'حفظ التعديل' : 'حفظ الطلب'}</button>
