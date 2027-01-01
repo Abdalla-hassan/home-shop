@@ -485,6 +485,7 @@ async function boot() {
       err.hidden = true;
       try {
         await DB.signIn(f.get('email').trim(), f.get('password'));
+        try { window.dispatchEvent(new Event('coco:signedin')); } catch (e2) {}
         start();
       } catch (ex) {
         err.textContent = 'الدخول مش ناجح. راجع البريد وكلمة السر.';
