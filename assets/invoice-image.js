@@ -220,6 +220,17 @@ function invDraw(ctx, d, withImages) {
     ctx.fillStyle = '#F2EAE1';
     ctx.fillRect(L, y + rowH - 1, innerW, 1);
     y += rowH;
+    if (r.items) {
+      r.items.forEach((it) => {
+        ctx.fillStyle = '#FDFAF6';
+        ctx.fillRect(L, y, innerW, 19);
+        invText(ctx, '• ' + it.name, xLabel - 18, y + 13, invFont(400, 10.5), INV_COLORS.ink2);
+        invText(ctx, nfmt(it.qty) + ' × ' + nfmt(it.price), xCharge - 14, y + 13, invFont(400, 10.5), INV_COLORS.ink3);
+        invText(ctx, nfmt(it.total), xBal - 14, y + 13, invFont(600, 10.5), INV_COLORS.ink2);
+        y += 19;
+      });
+      y += 3;
+    }
   });
   if (!d.items.length) {
     invText(ctx, 'مفيش أصناف', R - 10, y + 24, invFont(400, 13), INV_COLORS.ink2);
@@ -452,13 +463,18 @@ function stmtDraw(ctx, d, withImages) {
   if (summary) {
     (d.months || []).forEach((m) => rows.push({ date: d.monthLabel(m.m), label: nfmt(m.n) + ' حركة', charge: m.charge ? money0(m.charge) : '', pay: m.pay ? money0(m.pay) : '', bal: money0(m.bal) }));
   } else {
-    (d.rows || []).forEach((r) => rows.push({
-      date: fmtDate(r.date),
-      label: (r.label || '') + (r.note ? ' — ' + r.note : ''),
-      charge: r.charge ? money0(r.charge) : '',
-      pay: r.pay ? money0(r.pay) : '',
-      bal: money0(r.bal)
-    }));
+    (d.rows || []).forEach((r) => {
+      const key = String(r.date) + '|' + String(r.seq) + '|' + r.type;
+      const open = !(S_STMT.collapsed || {})[key];
+      rows.push({
+        date: fmtDate(r.date),
+        label: (r.label || '') + (r.note ? ' — ' + r.note : ''),
+        charge: r.charge ? money0(r.charge) : '',
+        pay: r.pay ? money0(r.pay) : '',
+        bal: money0(r.bal),
+        items: (open && r.items && r.items.length) ? r.items : null
+      });
+    });
   }
   if (!rows.length) rows.push({ date: '', label: 'مفيش حركات في الفترة دي', charge: '', pay: '', bal: '' });
 
@@ -477,6 +493,17 @@ function stmtDraw(ctx, d, withImages) {
     ctx.fillStyle = '#F2EAE1';
     ctx.fillRect(L, y + rowH - 1, innerW, 1);
     y += rowH;
+    if (r.items) {
+      r.items.forEach((it) => {
+        ctx.fillStyle = '#FDFAF6';
+        ctx.fillRect(L, y, innerW, 19);
+        invText(ctx, '• ' + it.name, xLabel - 18, y + 13, invFont(400, 10.5), INV_COLORS.ink2);
+        invText(ctx, nfmt(it.qty) + ' × ' + nfmt(it.price), xCharge - 14, y + 13, invFont(400, 10.5), INV_COLORS.ink3);
+        invText(ctx, nfmt(it.total), xBal - 14, y + 13, invFont(600, 10.5), INV_COLORS.ink2);
+        y += 19;
+      });
+      y += 3;
+    }
   });
 
   /* الإجمالي */
