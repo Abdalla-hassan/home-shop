@@ -626,6 +626,93 @@
       }
     },
 
+    /* توزيع (أو رجوع) مبلغ دفعة على فواتير العميل: الموجب من الأقدم، السالب من الأحدث */
+    async applyCustomerPaid(customerId, delta) {
+      const d = this.data;
+      const list = d.orders
+        .filter((o) => o.customer_id === customerId && isSale(o))
+        .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+      if (delta > 0) {
+        let left = delta;
+        for (const o of list) {
+          if (left <= 0.004) break;
+          const due = Number(o.total) - Number(o.paid || 0);
+          if (due <= 0.004) continue;
+          const pay = Math.min(left, due);
+          if (CLOUD) await rest('/orders?id=eq.' + o.id, { method: 'PATCH', body: { paid: Number(o.paid || 0) + pay } });
+          else o.paid = Number(o.paid || 0) + pay;
+          left -= pay;
+        }
+      } else {
+        let left = -delta;
+        for (let i = list.length - 1; i >= 0 && left > 0.004; i--) {
+          const o = list[i];
+          const paid = Number(o.paid || 0);
+          if (paid <= 0.004) continue;
+          const back = Math.min(left, paid);
+          if (CLOUD) await rest('/orders?id=eq.' + o.id, { method: 'PATCH', body: { paid: paid - back } });
+          else o.paid = paid - back;
+          left -= back;
+        }
+      }
+    },
+
+    async updatePayment(id, patch) {
+      const d = this.data;
+      const row = (d.payments || []).find((x) => x.id === id);
+      if (!row) return;
+      const oldAmount = Number(row.amount) || 0;
+      const newAmount = patch.amount == null ? oldAmount : (Number(patch.amount) || 0);
+      const delta = Math.round((newAmount - oldAmount) * 100) / 100;
+      if (CLOUD) {
+        if (delta) {
+          if (row.party_type === 'customer') await this.applyCustomerPaid(row.party_id, delta);
+          else await supTotals(row.party_id, 0, delta);
+        }
+        const body = { amount: newAmount };
+        if (patch.method) body.method = patch.method;
+        if (patch.note != null) body.note = patch.note;
+        if (patch.date) body.created_at = new Date(patch.date + 'T12:00:00').toISOString();
+        await rest('/payments?id=eq.' + id, { method: 'PATCH', body });
+        await pullAll();
+      } else {
+        if (delta) {
+          if (row.party_type === 'customer') await this.applyCustomerPaid(row.party_id, delta);
+          else {
+            const sup = (d.suppliers || []).find((x) => x.id === row.party_id);
+            if (sup) sup.paid = Math.max(0, Number(sup.paid || 0) + delta);
+          }
+        }
+        row.amount = newAmount;
+        if (patch.method) row.method = patch.method;
+        if (patch.note != null) row.note = patch.note;
+        if (patch.date) row.created_at = patch.date + 'T12:00:00.000Z';
+        localSave();
+      }
+      return row;
+    },
+
+    async deletePayment(id) {
+      const d = this.data;
+      const row = (d.payments || []).find((x) => x.id === id);
+      if (!row) return;
+      const amount = Number(row.amount) || 0;
+      if (CLOUD) {
+        if (row.party_type === 'customer') await this.applyCustomerPaid(row.party_id, -amount);
+        else await supTotals(row.party_id, 0, -amount);
+        await rest('/payments?id=eq.' + id, { method: 'DELETE' });
+        await pullAll();
+      } else {
+        if (row.party_type === 'customer') await this.applyCustomerPaid(row.party_id, -amount);
+        else {
+          const sup = (d.suppliers || []).find((x) => x.id === row.party_id);
+          if (sup) sup.paid = Math.max(0, Number(sup.paid || 0) - amount);
+        }
+        d.payments = d.payments.filter((x) => x.id !== id);
+        localSave();
+      }
+    },
+
     async updateOrder(orderId, order, items) {
       const d = this.data;
       const old = d.orders.find((o) => o.id === orderId);
