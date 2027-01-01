@@ -1,5 +1,5 @@
 /* Service worker — كاش التطبيق عشان يفتح من غير نت */
-const CACHE = 'coco-crush-v5';
+const CACHE = 'coco-crush-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -23,6 +23,8 @@ const ASSETS = [
   './assets/ledger.js',
   './assets/statement.js',
   './assets/backup.js',
+  './assets/xlsx.js',
+  './assets/export.js',
   './assets/customers.js'
 ];
 
