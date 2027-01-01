@@ -447,11 +447,25 @@ a { color: var(--brand); text-decoration: none; }
 
 
 /* ---- جدول الأصناف ---- */
-.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 14px; background: var(--surface, #fff); }
-.dtable { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+/* الجداول: الهيدر بيفضل ثابت فوق والجدول بيسكرول جوّاه (أفقي ورأسي) */
+.table-wrap {
+  overflow: auto;
+  max-height: calc(100dvh - var(--appbar-h, 62px) - 150px);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+.dtable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 760px; }
 .dtable th, .dtable td { padding: 9px 10px; text-align: center; white-space: nowrap; border-bottom: 1px solid var(--line); }
 .dtable th:first-child, .dtable td:first-child, .dtable .lbl { text-align: start; }
-.dtable thead th { background: var(--surface-2, #f7f1ea); font-size: 12px; color: var(--ink-2, #6b5647); position: sticky; top: 0; }
+.dtable thead th {
+  background: var(--surface-2, #f7f1ea); font-size: 12px; color: var(--ink-2, #6b5647);
+  position: sticky; top: 0; z-index: 3;
+  box-shadow: inset 0 -1px 0 var(--line), 0 2px 6px rgba(80, 45, 20, .06);
+}
+.dtable tfoot th { position: sticky; bottom: 0; z-index: 2; box-shadow: inset 0 1px 0 var(--line); }
 .dtable tbody tr:active { background: var(--brand-soft, #f6ece6); }
 .dtable tfoot th { background: var(--surface-2, #f7f1ea); font-size: 12px; }
 .dtable .num { font-variant-numeric: tabular-nums; }
