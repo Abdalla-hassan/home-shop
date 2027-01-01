@@ -363,7 +363,7 @@ a { color: var(--brand); text-decoration: none; }
   }
   .sidebar::-webkit-scrollbar { width: 6px; }
   .sidebar::-webkit-scrollbar-thumb { background: #e3d3c4; border-radius: 3px; }
-  .sidebar .nav-group-title { padding: 8px 12px 4px; }
+  .sidebar .nav-group-head { padding: 10px 12px; }
   .side-link {
     display: flex; align-items: center; gap: 10px;
     padding: 10px 12px; border: 0; border-radius: 12px;
@@ -402,13 +402,18 @@ a { color: var(--brand); text-decoration: none; }
 .drawer-backdrop { position: fixed; inset: 0; background: rgba(20,12,8,.42); z-index: 60; }
 .drawer {
   position: fixed; top: 0; bottom: 0; right: 0; left: auto; width: 264px; max-width: 82vw;
+  height: 100dvh; max-height: 100dvh;
   background: var(--surface, #fff); z-index: 61; display: flex; flex-direction: column;
-  padding: 14px 12px 24px; gap: 4px; box-shadow: 8px 0 24px rgba(0,0,0,.12);
-  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: 14px 12px calc(24px + env(safe-area-inset-bottom)); gap: 4px; box-shadow: 8px 0 24px rgba(0,0,0,.12);
+  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
 }
 .nav-group { display: flex; flex-direction: column; gap: 2px; }
-.nav-group + .nav-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
-.nav-group-title { font-size: 11px; font-weight: 700; color: var(--ink-3, #9a8677); padding: 2px 12px 4px; letter-spacing: .2px; }
+.nav-group-head { display: flex; align-items: center; justify-content: space-between; width: 100%; background: none; border: 0; padding: 8px 12px; font-size: 12px; font-weight: 700; color: var(--ink-3, #9a8677); }
+.nav-group-head .chev { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .18s ease; }
+.nav-group.collapsed .nav-group-head .chev { transform: rotate(90deg); }
+.nav-group.collapsed .nav-group-body { display: none; }
+.nav-group-body { display: flex; flex-direction: column; gap: 2px; }
+.nav-group + .nav-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
 .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 10px; }
 .drawer-links { display: flex; flex-direction: column; gap: 2px; }
 .drawer-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
