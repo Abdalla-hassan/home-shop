@@ -210,6 +210,16 @@ function viewReports() {
       </div>
     </div>
 
+    ${reserved.length ? `<div class="card" style="margin-top:14px">
+      <h3 style="font-size:14px;margin-bottom:8px">حجوزات الفترة <span class="tiny muted">— مش محسوبة في المبيعات</span></h3>
+      <div class="list">
+        ${reserved.map((o) => `<button class="row" data-act="order-open" data-id="${o.id}">
+          <div class="main"><div class="t">${esc(o.customer_name || 'عميل')} <span class="tiny muted">رقم ${o.order_no}</span></div><div class="s">${fmtDate(o.order_date)} • ${items(o.id).length} أصناف</div></div>
+          <div class="end"><div class="amt num">${money0(o.total)}</div><div class="sub">محجوز</div></div>
+        </button>`).join('')}
+      </div>
+    </div>` : ''}
+
     <div class="card" style="margin-top:14px">
       <div style="display:flex;justify-content:space-between;align-items:baseline">
         <h3 style="font-size:14px">آخر ٧ أيام</h3>
@@ -337,6 +347,7 @@ document.addEventListener('click', async (e) => {
     case 'pick-customer': customerPicker(); break;
     case 'pick-cust': S.customerId = id; closeSheet(); route(); break;
     case 'orders-filter': S.orderFilter = id; route(); break;
+    case 'orders-reserved': closeDrawer(); S.orderFilter = 'reserved'; go('#/orders'); break;
     case 'pay-type': S.meta.payment = id; route(); break;
     case 'acc-tab': S_ACC.tab = id; route(); break;
     case 'stmt-customer': go('#/statement/customer/' + id); break;
