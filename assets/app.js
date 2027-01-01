@@ -72,16 +72,25 @@ const S = {
 /* ---------------- الراوتر ---------------- */
 const NAV = [
   { key: 'home', label: 'الرئيسية', icon: ICON.home, href: '#/' },
+  { key: 'new-order', label: 'طلب جديد', icon: ICON.plus, href: '#/order/new' },
   { key: 'products', label: 'الأصناف', icon: ICON.box, href: '#/products' },
   { key: 'orders', label: 'الطلبات', icon: ICON.cart, href: '#/orders' },
   { key: 'customers', label: 'العملاء', icon: ICON.users, href: '#/customers' },
-  { key: 'accounts', label: 'الحسابات', icon: ICON.wallet, href: '#/accounts' }
+  { key: 'suppliers', label: 'الموردين', icon: ICON.users, href: '#/suppliers' },
+  { key: 'purchases', label: 'المشتريات', icon: ICON.box, href: '#/purchases' },
+  { key: 'accounts', label: 'الحسابات', icon: ICON.wallet, href: '#/accounts' },
+  { key: 'expenses', label: 'المصروفات', icon: ICON.chart, href: '#/expenses' }
 ];
+const TAB_KEYS = ['home', 'products', 'orders', 'customers', 'accounts'];
 
 function buildNav() {
   const active = currentNavKey();
-  $('#tabbar').innerHTML = NAV.map((n) =>
+  $('#tabbar').innerHTML = NAV.filter((n) => TAB_KEYS.includes(n.key)).map((n) =>
     `<button class="tab ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`
+  ).join('');
+  const drawer = $('#drawer-links');
+  if (drawer) drawer.innerHTML = NAV.map((n) =>
+    `<button class="side-link ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`
   ).join('');
   $('#sidebar').innerHTML =
     `<div class="brand-mark" style="padding:6px 12px 14px;font-size:12px">${esc(BIZ.name)}</div>` +
@@ -92,6 +101,15 @@ function buildNav() {
      </div>`;
 }
 
+function openDrawer() {
+  $('#drawer').hidden = false;
+  $('#drawer-backdrop').hidden = false;
+}
+function closeDrawer() {
+  const d = $('#drawer'); if (d) d.hidden = true;
+  const b = $('#drawer-backdrop'); if (b) b.hidden = true;
+}
+
 function currentNavKey() {
   const p = location.hash.replace(/^#/, '') || '/';
   if (p.startsWith('/order')) return 'orders';
@@ -99,6 +117,10 @@ function currentNavKey() {
   if (p.startsWith('/customers')) return 'customers';
   if (p.startsWith('/reports')) return 'home';
   if (p.startsWith('/accounts')) return 'accounts';
+  if (p.startsWith('/suppliers')) return 'suppliers';
+  if (p.startsWith('/purchase')) return 'purchases';
+  if (p.startsWith('/expenses')) return 'expenses';
+  if (p.startsWith('/order/new')) return 'new-order';
   if (p.startsWith('/expenses')) return 'accounts';
   if (p.startsWith('/purchase')) return 'accounts';
   if (p.startsWith('/invoice')) return 'orders';
@@ -132,6 +154,8 @@ function routeInner() {
   else if (parts[0] === 'expenses') out = viewExpenses();
   else if (parts[0] === 'purchases') out = viewPurchases();
   else if (parts[0] === 'backup') out = viewBackup();
+  else if (parts[0] === 'suppliers') { S_ACC.tab = 'suppliers'; out = viewAccounts(); out.title = 'الموردين'; }
+  else if (parts[0] === 'password') out = viewPassword();
   else if (parts[0] === 'purchase' && parts[1] === 'new') out = viewPurchaseNew();
   else if (parts[0] === 'purchase') out = viewPurchase(parts[1]);
   else out = viewHome();
