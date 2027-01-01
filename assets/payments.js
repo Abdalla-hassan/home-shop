@@ -56,6 +56,10 @@ function viewAccounts() {
       <button class="btn btn-block" data-act="payments-open">${ICON.wallet} كل الدفعات (تعديل / إلغاء)</button>
     </div>
 
+    <div class="btn-row" style="margin-top:10px">
+      <button class="btn btn-sm" data-act="${tab === 'customers' ? 'export-customers' : 'export-suppliers'}">${ICON.download} تصدير Excel</button>
+    </div>
+
     ${tab === 'customers'
       ? (cs.length ? `<div class="list">${cs.map(({ c, total, paid, due, count }) => `
           <button class="row" data-act="stmt-customer" data-id="${c.id}">
@@ -79,7 +83,7 @@ function viewAccounts() {
             </div>
             <div class="end">
               <div class="amt num" style="color:${due > 0 ? 'var(--red)' : 'var(--green)'}">${nfmt(Math.abs(due))}</div>
-              <div class="sub">${due > 0 ? 'عليه' : (due < 0 ? 'له عندنا' : 'مسدد')}</div>
+              <div class="sub">${due > 0 ? 'له عندنا' : (due < 0 ? 'رصيد لنا عنده' : 'مسدد')}</div>
             </div>
           </button>`).join('')}</div>`
         : `<div class="card"><div class="empty"><div class="ic">${ICON.wallet}</div><h3>مفيش موردين</h3><p>ابدأ بمورد جديد من الزرار فوق.</p></div></div>`}`}
