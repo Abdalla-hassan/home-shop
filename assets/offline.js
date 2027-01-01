@@ -80,10 +80,21 @@
 
     const enqueue = () => {
       const q = readQ();
+      let body = opts.body || null;
+      // أرقام الفواتير بتيجي من السيرفر وقت المزامنة، فمش بنحفظها في الطابور
+      const tbl = tableOf(url);
+      if (method === 'POST' && (tbl === 'orders' || tbl === 'purchases') && body) {
+        try {
+          const b = JSON.parse(body);
+          delete b.order_no;
+          delete b.purchase_no;
+          body = JSON.stringify(b);
+        } catch (e) {}
+      }
       q.push({
         id: 'q-' + Date.now() + '-' + Math.random().toString(16).slice(2, 8),
         ts: new Date().toISOString(),
-        url, method, body: opts.body || null,
+        url, method, body,
         label: labelOf(url, method)
       });
       writeQ(q);
