@@ -160,6 +160,7 @@
   async function hardSignOut() {
     session = null;
     DB.user = null;
+    try { window.__sessExpired = true; } catch (e) {}
     try { localStorage.removeItem(SESSION); } catch (e) {}
     try {
       if (typeof window !== 'undefined' && window.__sessionExpired) window.__sessionExpired();
@@ -226,11 +227,24 @@
 
     hasSession() { return CLOUD ? !!(session && session.access_token) : true; },
 
+    sessionState() {
+      if (!CLOUD) return 'ok';
+      if (session && session.access_token) return 'ok';
+      return 'expired';
+    },
+
+    sessionExpiry() {
+      if (!session) return null;
+      const exp = Number(session.expires_at || 0);
+      return exp ? exp * 1000 : null;
+    },
+
     async signIn(email, password) {
       const data = await authRequest('/auth/v1/token?grant_type=password', { email, password });
       session = data;
       session.user_email = email;
       localStorage.setItem(SESSION, JSON.stringify(session));
+      try { window.__sessExpired = false; } catch (e) {}
       this.user = { email };
       await pullAll();
     },
