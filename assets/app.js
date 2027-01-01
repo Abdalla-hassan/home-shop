@@ -95,8 +95,10 @@ function buildNav() {
   $('#sidebar').innerHTML =
     `<div class="brand-mark" style="padding:6px 12px 14px;font-size:12px">${esc(BIZ.name)}</div>` +
     NAV.map((n) => `<button class="side-link ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`).join('') +
-    `<div style="margin-top:auto;padding:12px">
-       <div class="tiny muted" style="margin-bottom:8px">${DB.mode === 'cloud' ? 'متصل بـ Supabase' : 'نسخة تجريبية — البيانات على الجهاز'}</div>
+    `<div style="margin-top:auto;padding:12px;display:flex;flex-direction:column;gap:4px">
+       <button class="side-link" data-act="go" data-href="#/backup">نسخة احتياطية</button>
+       <button class="side-link" data-act="go" data-href="#/password">تغيير كلمة السر</button>
+       <div class="tiny muted" style="margin:8px 0">${DB.mode === 'cloud' ? 'متصل بـ Supabase' : 'نسخة تجريبية — البيانات على الجهاز'}</div>
        <button class="btn btn-sm btn-ghost btn-block" data-act="signout">${DB.mode === 'cloud' ? 'خروج' : 'تصفير البيانات التجريبية'}</button>
      </div>`;
 }
