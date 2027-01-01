@@ -119,8 +119,20 @@ function navGroupHtml(gkey, activeKey) {
     <div class="nav-group-body">${body}</div>
   </div>`;
 }
+function syncAppbarHeight() {
+  const bar = document.querySelector('.appbar');
+  const shell = document.querySelector('.shell');
+  if (bar && shell) shell.style.setProperty('--appbar-h', bar.offsetHeight + 'px');
+}
+if (typeof window !== 'undefined' && !window.__appbarHooked) {
+  window.__appbarHooked = true;
+  window.addEventListener('resize', syncAppbarHeight);
+  window.addEventListener('orientationchange', () => setTimeout(syncAppbarHeight, 200));
+}
+
 function buildNav() {
   const active = currentNavKey();
+  syncAppbarHeight();
   $('#tabbar').innerHTML = NAV.filter((n) => TAB_KEYS.includes(n.key)).map((n) =>
     `<button class="tab ${n.key === active ? 'active' : ''}" data-act="go" data-href="${n.href}">${n.icon}<span>${n.label}</span></button>`
   ).join('');
