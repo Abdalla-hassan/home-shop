@@ -1,0 +1,235 @@
+/* ===================================================================
+   كشف حساب تفصيلي — عميل / مورد
+   =================================================================== */
+const S_STMT = { from: '', to: '', type: 'all' };
+
+const STMT_TYPES = [
+  ['all', 'كل الحركات'], ['invoice', 'فواتير'], ['pay', 'مدفوعات'],
+  ['return', 'مرتجعات'], ['discount', 'خصومات'], ['reserve', 'حجوزات']
+];
+
+const stmtTypeLabel = (t) => ({ invoice: 'فاتورة', pay: 'دفعة', return: 'مرتجع', discount: 'خصم', reserve: 'حجز' }[t] || t);
+
+function stmtDay(ts) { return String(ts || '').slice(0, 10); }
+
+/* ---------- تجميع حركات العميل ---------- */
+function customerStmtLines(cid) {
+  const d = DB.data;
+  const orders = (d.orders || []).filter((o) => o.customer_id === cid && o.status !== 'canceled');
+  const pays = (d.payments || []).filter((p) => p.party_type === 'customer' && p.party_id === cid);
+  const rets = (d.returns || []).filter((r) => r.kind === 'sale' && orders.some((o) => o.id === r.order_id));
+  const lines = [];
+
+  orders.forEach((o) => {
+    const day = o.order_date || stmtDay(o.created_at);
+    if (o.status === 'reserved') {
+      lines.push({ date: day, ts: day, type: 'reserve', info: true, label: 'حجز #' + o.order_no, way: o.payment_type === 'credit' ? 'آجل' : 'كاش', charge: 0, pay: 0, note: 'مش محسوب في الرصيد' });
+      return;
+    }
+    lines.push({ date: day, ts: day, type: 'invoice', label: 'فاتورة بيع #' + o.order_no, way: o.payment_type === 'credit' ? 'آجل' : 'كاش', charge: Number(o.total), pay: 0 });
+  });
+
+  rets.forEach((r) => {
+    const o = orders.find((x) => x.id === r.order_id);
+    lines.push({ date: stmtDay(r.created_at), ts: stmtDay(r.created_at), type: 'return', info: true, label: 'مرتجع بيع — طلب ' + (o ? o.order_no : ''), way: '—', charge: 0, pay: 0, note: 'مخصوم من إجمالي الفاتورة' });
+  });
+
+  const paidOnOrders = orders.filter((o) => o.status !== 'reserved').reduce((a, o) => a + Number(o.paid || 0), 0);
+  if (pays.length) {
+    pays.forEach((p) => lines.push({ date: stmtDay(p.created_at), ts: stmtDay(p.created_at), type: 'pay', label: 'دفعة' + (p.note ? ' — ' + p.note : ''), way: 'كاش', charge: 0, pay: Number(p.amount) }));
+    const rest = Math.round((paidOnOrders - pays.reduce((a, p) => a + Number(p.amount), 0)) * 100) / 100;
+    if (rest > 0.01) {
+      const first = orders.filter((o) => Number(o.paid || 0) > 0).map((o) => o.order_date).sort()[0] || stmtDay(new Date().toISOString());
+      lines.push({ date: first, ts: first, type: 'pay', label: 'مدفوع مع الفواتير', way: 'كاش', charge: 0, pay: rest });
+    }
+  } else {
+    orders.filter((o) => o.status !== 'reserved' && Number(o.paid || 0) > 0).forEach((o) => {
+      lines.push({ date: o.order_date, ts: o.order_date, type: 'pay', label: 'مدفوع — فاتورة #' + o.order_no, way: o.payment_type === 'credit' ? 'آجل' : 'كاش', charge: 0, pay: Number(o.paid) });
+    });
+  }
+
+  const auth = orders.filter((o) => o.status !== 'reserved').reduce((a, o) => a + Number(o.total) - Number(o.paid || 0), 0);
+  return { lines, auth: Math.round(auth * 100) / 100 };
+}
+
+/* ---------- تجميع حركات المورد ---------- */
+function supplierStmtLines(sid) {
+  const d = DB.data;
+  const sup = (d.suppliers || []).find((x) => x.id === sid) || {};
+  const name = (sup.name || '').trim();
+  const purs = (d.purchases || []).filter((p) => p.supplier_id === sid);
+  const pays = (d.payments || []).filter((p) => p.party_type === 'supplier' && p.party_id === sid);
+  const rets = (d.returns || []).filter((r) => r.supplier_id === sid);
+  const lines = [];
+
+  if (purs.length) {
+    purs.forEach((p) => {
+      lines.push({ date: p.purchase_date || stmtDay(p.created_at), ts: p.purchase_date || stmtDay(p.created_at), type: 'invoice', label: 'فاتورة مشتريات #' + p.purchase_no, way: p.payment_type === 'credit' ? 'آجل' : 'كاش', charge: Number(p.total), pay: 0 });
+      if (Number(p.paid || 0) > 0) {
+        lines.push({ date: p.purchase_date || stmtDay(p.created_at), ts: p.purchase_date || stmtDay(p.created_at), type: 'pay', label: 'مدفوع — فاتورة #' + p.purchase_no, way: 'كاش', charge: 0, pay: Number(p.paid) });
+      }
+    });
+  } else if (name) {
+    const groups = {};
+    (d.movements || []).filter((m) => String(m.note || '').indexOf('شراء من ' + name) === 0).forEach((m) => {
+      const day = stmtDay(m.created_at);
+      const key = day + '|' + m.note;
+      if (!groups[key]) groups[key] = { date: day, ts: day, type: 'invoice', label: m.note, way: 'آجل', charge: 0, pay: 0 };
+      groups[key].charge += Number(m.qty) * Number(m.unit_cost);
+    });
+    Object.values(groups).forEach((g) => { g.charge = Math.round(g.charge * 100) / 100; lines.push(g); });
+  }
+
+  rets.forEach((r) => {
+    const day = stmtDay(r.created_at);
+    if (r.kind === 'purchase_discount') {
+      lines.push({ date: day, ts: day, type: 'discount', label: 'خصم مشتريات' + (r.reason ? ' — ' + r.reason : ''), way: '—', charge: 0, pay: Number(r.amount) });
+    } else {
+      lines.push({ date: day, ts: day, type: 'return', label: 'مرتجع مشتريات' + (r.product_name ? ' — ' + r.product_name : ''), way: '—', charge: 0, pay: Number(r.amount) });
+    }
+  });
+
+  const paidOnSup = Number(sup.paid || 0);
+  if (pays.length) {
+    pays.forEach((p) => lines.push({ date: stmtDay(p.created_at), ts: stmtDay(p.created_at), type: 'pay', label: 'دفعة' + (p.note ? ' — ' + p.note : ''), way: 'كاش', charge: 0, pay: Number(p.amount) }));
+    const rest = Math.round((paidOnSup - pays.reduce((a, p) => a + Number(p.amount), 0)) * 100) / 100;
+    if (rest > 0.01) {
+      const first = lines.length ? lines.map((l) => l.date).sort()[0] : stmtDay(new Date().toISOString());
+      lines.push({ date: first, ts: first, type: 'pay', label: 'مدفوع للمورد', way: 'كاش', charge: 0, pay: rest });
+    }
+  } else if (paidOnSup > 0.01) {
+    const first = lines.length ? lines.map((l) => l.date).sort()[0] : stmtDay(new Date().toISOString());
+    lines.push({ date: first, ts: first, type: 'pay', label: 'مدفوع للمورد', way: 'كاش', charge: 0, pay: paidOnSup });
+  }
+
+  const auth = Math.round((Number(sup.total_purchases || 0) - paidOnSup) * 100) / 100;
+  const computed = Math.round(lines.reduce((a, l) => a + (l.charge || 0) - (l.pay || 0), 0) * 100) / 100;
+  const gap = Math.round((auth - computed) * 100) / 100;
+  if (Math.abs(gap) > 0.01) {
+    const first = lines.length ? lines.map((l) => l.date).sort()[0] : stmtDay(new Date().toISOString());
+    lines.push({ date: first, ts: first, type: 'adjust', label: 'رصيد مرحّل / تسوية', way: '—', charge: gap > 0 ? gap : 0, pay: gap < 0 ? -gap : 0 });
+  }
+  return { lines, auth };
+}
+
+/* ---------- الشاشة ---------- */
+function viewStatement(kind, id) {
+  const isCustomer = kind === 'customer';
+  const party = isCustomer
+    ? (DB.data.customers || []).find((x) => x.id === id)
+    : (DB.data.suppliers || []).find((x) => x.id === id);
+  if (!party) return { title: 'كشف حساب', html: `<div class="card"><div class="empty"><h3>مش موجود</h3></div></div>`, back: true };
+
+  const built = isCustomer ? customerStmtLines(id) : supplierStmtLines(id);
+  const all = built.lines.slice().sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+  const pass = (l) => {
+    if (S_STMT.type !== 'all' && l.type !== S_STMT.type) return false;
+    if (S_STMT.from && l.date < S_STMT.from) return false;
+    if (S_STMT.to && l.date > S_STMT.to) return false;
+    return true;
+  };
+  const opening = all.filter((l) => !l.info && (!S_STMT.from || l.date < S_STMT.from)).reduce((a, l) => a + (l.charge || 0) - (l.pay || 0), 0);
+  const rows = all.filter(pass);
+  let run = opening;
+  const view = rows.map((l) => {
+    if (!l.info) run += (l.charge || 0) - (l.pay || 0);
+    return Object.assign({}, l, { bal: Math.round(run * 100) / 100 });
+  });
+  const sumCharge = rows.reduce((a, l) => a + (l.charge || 0), 0);
+  const sumPay = rows.reduce((a, l) => a + (l.pay || 0), 0);
+  const closing = Math.round(run * 100) / 100;
+  const cur = Math.round(Number(built.auth) * 100) / 100;
+  const curLabel = isCustomer ? (cur > 0 ? 'مستحق عليه' : 'مسدد') : (cur > 0 ? 'مستحق له' : (cur < 0 ? 'له عندنا' : 'مسدد'));
+
+  const rangeChips = [
+    ['all', 'كل الفترة'], ['month', 'الشهر الحالي'], ['prev', 'الشهر اللي فات']
+  ];
+  const period = S_STMT.from || S_STMT.to
+    ? (S_STMT.from ? fmtDate(S_STMT.from) : 'البداية') + ' — ' + (S_STMT.to ? fmtDate(S_STMT.to) : 'النهاردة')
+    : 'كل الفترة';
+
+  const html = `
+    <div class="card stmt-head">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+        <div>
+          <div class="tiny muted">كشف حساب ${isCustomer ? 'عميل' : 'مورد'}</div>
+          <h2 style="font-size:20px;margin:2px 0">${esc(party.name)}</h2>
+          <div class="tiny muted">${esc(party.phone || (isCustomer ? 'بدون رقم' : (party.items || 'مورد')))}</div>
+        </div>
+        <div style="text-align:end">
+          <div class="tiny muted">${curLabel}</div>
+          <div class="num" style="font-size:20px;font-weight:800;color:${cur > 0 ? 'var(--red)' : 'var(--green)'}">${money0(Math.abs(cur))}</div>
+        </div>
+      </div>
+      <div class="tiny muted" style="margin-top:8px">الفترة: ${period} • ${view.length} حركة</div>
+    </div>
+
+    <div class="card no-print" style="margin-top:10px">
+      <div class="segmented" style="margin-bottom:10px">
+        ${rangeChips.map(([k, l]) => `<button type="button" class="chip" data-act="stmt-quick" data-id="${k}">${l}</button>`).join('')}
+      </div>
+      <div class="grid-2">
+        <label class="field"><span>من تاريخ</span><input id="st-from" type="date" value="${esc(S_STMT.from)}"></label>
+        <label class="field"><span>إلى تاريخ</span><input id="st-to" type="date" value="${esc(S_STMT.to)}"></label>
+      </div>
+      <label class="field"><span>نوع الحركة</span>
+        <select id="st-type">${STMT_TYPES.map(([k, l]) => `<option value="${k}" ${S_STMT.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      </label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-sm" data-act="stmt-reset" style="flex:1">مسح الفلاتر</button>
+        <button class="btn btn-sm btn-primary" data-act="stmt-print" style="flex:1">طباعة / حفظ PDF</button>
+      </div>
+    </div>
+
+    <div class="stats" style="margin-top:10px">
+      <div class="stat"><div class="k">${isCustomer ? 'إجمالي عليه' : 'إجمالي المشتريات'}</div><div class="v num">${money0(sumCharge)}</div><div class="foot">في الفترة</div></div>
+      <div class="stat"><div class="k">إجمالي مدفوع</div><div class="v num" style="color:var(--green)">${money0(sumPay)}</div><div class="foot">في الفترة</div></div>
+      <div class="stat" style="grid-column:1/-1"><div class="k">الرصيد آخر الفترة</div><div class="v num" style="color:${closing > 0 ? 'var(--red)' : 'var(--green)'}">${money0(Math.abs(closing))} <span class="tiny muted">${closing > 0 ? (isCustomer ? 'عليه' : 'له') : (closing < 0 ? (isCustomer ? 'له' : 'له عندنا') : '')}</span></div><div class="foot">${S_STMT.from ? 'رصيد افتتاحي ' + money0(opening) : ''}</div></div>
+    </div>
+
+    <div class="section-head"><h2>الحركات</h2><span class="tiny muted">${view.length} حركة</span></div>
+    <div class="table-wrap">
+      <table class="dtable stmt-table">
+        <thead>
+          <tr><th>التاريخ</th><th>البيان</th><th>النوع</th><th>عليه</th><th>${isCustomer ? 'دفع' : 'دفعنا'}</th><th>الرصيد</th></tr>
+        </thead>
+        <tbody>
+          ${S_STMT.from ? `<tr><td>${fmtDate(S_STMT.from)}</td><td><b>رصيد افتتاحي</b></td><td>—</td><td></td><td></td><td class="num">${money0(opening)}</td></tr>` : ''}
+          ${view.map((l) => `
+            <tr style="${l.info ? 'opacity:.65' : ''}">
+              <td class="tiny">${fmtDate(l.date)}</td>
+              <td>${esc(l.label || stmtTypeLabel(l.type))}${l.note ? `<div class="tiny muted">${esc(l.note)}</div>` : ''}</td>
+              <td class="tiny">${esc(l.way || '—')}</td>
+              <td class="num">${l.charge ? money0(l.charge) : ''}</td>
+              <td class="num" style="color:var(--green)">${l.pay ? money0(l.pay) : ''}</td>
+              <td class="num"><b>${money0(l.bal)}</b></td>
+            </tr>`).join('')}
+        </tbody>
+        <tfoot>
+          <tr><th>الإجمالي</th><th></th><th></th><th class="num">${money0(sumCharge)}</th><th class="num">${money0(sumPay)}</th><th class="num">${money0(closing)}</th></tr>
+        </tfoot>
+      </table>
+    </div>
+    ${view.length ? '' : `<div class="card"><div class="empty"><p>مفيش حركات في الفترة دي.</p></div></div>`}
+
+    <div class="no-print" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn" style="flex:1" data-act="${isCustomer ? 'stmt-customer-pay' : 'stmt-supplier-pay'}" data-id="${party.id}">تسجيل دفعة</button>
+      <button class="btn" style="flex:1" data-act="${isCustomer ? 'customer-open' : 'supplier-edit'}" data-id="${party.id}">بيانات ${isCustomer ? 'العميل' : 'المورد'}</button>
+    </div>
+    <p class="tiny muted no-print" style="margin-top:10px">من «طباعة / حفظ PDF» تقدر تحفظ الكشف PDF أو تطبعه على A5.</p>
+  `;
+
+  return {
+    title: 'كشف حساب', html, back: true,
+    after() {
+      const bind = (sel, key) => {
+        const el = document.querySelector(sel);
+        if (!el) return;
+        el.addEventListener('change', () => { S_STMT[key] = el.value; route(); });
+      };
+      bind('#st-from', 'from');
+      bind('#st-to', 'to');
+      bind('#st-type', 'type');
+    }
+  };
+}
