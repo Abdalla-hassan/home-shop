@@ -138,10 +138,6 @@ function viewReports() {
       <div class="meta-line"><b>إجمالي المبيعات: ${money0(st.sales)} ${esc(BIZ.currency)} • إجمالي المشتريات: ${money0(purTotal)} ${esc(BIZ.currency)}</b></div>
     </div>
 
-    <div class="no-print" style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px">
-      <button class="btn btn-sm btn-primary" data-act="report-print">${ICON.print} طباعة / حفظ PDF</button>
-      <button class="btn btn-sm" data-act="export-report">${ICON.download} تصدير Excel</button>
-    </div>
     <div class="segmented no-print">${ranges.map(([k, l]) => `<button class="chip ${S.reportRange === k ? 'active' : ''}" data-act="report-range" data-id="${k}">${l}</button>`).join('')}</div>
     <div class="card no-print" style="margin-top:10px">
       <div class="grid-2">
@@ -263,6 +259,10 @@ function viewReports() {
       </div>
     </div>
     <p class="tiny muted no-print" style="margin-top:10px">الربح التقديري = المبيعات − تكلفة البضاعة المبيعة − المصروفات. الحجوزات مش محسوبة في المبيعات.</p>
+    <div class="sticky-cta no-print wrap">
+      <button class="btn btn-primary" data-act="report-print">${ICON.print} طباعة / PDF</button>
+      <button class="btn" data-act="export-report">${ICON.download} تصدير Excel</button>
+    </div>
   `;
   return {
     title: 'التقارير', html,
