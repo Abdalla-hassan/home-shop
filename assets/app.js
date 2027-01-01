@@ -417,7 +417,7 @@ function viewHome() {
       <div class="stat">
         <div class="k">حجوزات</div>
         <div class="v num">${DB.data.orders.filter((o) => o.status === 'reserved').length}</div>
-        <div class="foot">${money0(DB.data.orders.filter((o) => o.status === 'reserved').reduce((a, o) => a + Number(o.total), 0))} ${esc(BIZ.currency)} محجوزة</div>
+        <div class="foot">${money0(DB.data.orders.filter((o) => o.status === 'reserved').reduce((a, o) => a + Number(o.total), 0))} ${esc(BIZ.currency)} محجوزة • <button class="link" data-act="orders-reserved">عرض</button></div>
       </div>
       <div class="stat">
         <div class="k">أصناف محتاجة طلب</div>
