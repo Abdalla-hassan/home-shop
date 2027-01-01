@@ -108,7 +108,7 @@ function navGroupHtml(gkey, activeKey) {
       `<button class="side-link" data-act="signout">${ICON.out}<span>${DB.mode === 'cloud' ? 'خروج' : 'تصفير البيانات التجريبية'}</span></button>` +
       `<div class="tiny muted" style="margin:6px 12px 2px">${DB.mode === 'cloud' ? 'متصل بـ Supabase' : 'نسخة تجريبية — البيانات على الجهاز'}</div>`;
   } else {
-    body = NAV.filter((n) => (n.group || 'sell') === gkey).map(link).join('');
+    body = NAV.filter((n) => n.key !== 'home' && (n.group || 'sell') === gkey).map(link).join('');
   }
   return `<div class="nav-group ${open ? '' : 'collapsed'}">
     <button class="nav-group-head" data-act="nav-toggle" data-id="${gkey}">
@@ -151,7 +151,10 @@ function buildNav() {
   }
   const groups = NAV_GROUPS.map((g) => navGroupHtml(g.key, active)).join('');
   const drawer = $('#drawer-links');
-  if (drawer) drawer.innerHTML = groups;
+  if (drawer) {
+    const homeLink = NAV.filter((n) => n.key === 'home').map(chip).join('');
+    drawer.innerHTML = `<div class="nav-standalone">${homeLink}</div><div class="nav-standalone-sep"></div>` + groups;
+  }
   const side = $('#sidebar');
   if (side) side.innerHTML = `<div class="brand-mark" style="padding:6px 12px 10px;font-size:12px">${esc(BIZ.name)}</div>` + groups;
 }
