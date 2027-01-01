@@ -765,31 +765,21 @@
     async deleteOrder(id) {
       const d = this.data;
       const o = d.orders.find((x) => x.id === id);
-      const its = d.order_items.filter((i) => i.order_id === id);
-      const restore = !!o && o.status !== 'canceled' && o.status !== 'reserved';
       if (CLOUD) {
-        if (restore) {
-          for (const it of its) {
-            const p = d.products.find((x) => x.id === it.product_id);
-            if (p) {
-              const back = Number(p.stock_qty) + Number(it.qty);
-              await rest('/products?id=eq.' + p.id, { method: 'PATCH', body: { stock_qty: back } });
-              p.stock_qty = back;
-            }
-          }
-        }
-        if (o) await rest('/movements?note=like.' + encodeURIComponent('*#' + o.order_no + '*'), { method: 'DELETE' });
-        await rest('/order_items?order_id=eq.' + id, { method: 'DELETE' });
-        await rest('/orders?id=eq.' + id, { method: 'DELETE' });
+        // عملية واحدة على السيرفر (خصم/إرجاع المخزون + مسح الحركات والبنود والطلب)
+        await rest('/rpc/delete_order', { method: 'POST', body: { p_id: id } });
         await pullAll();
-      } else {
-        const dd = localLoad();
-        if (restore) its.forEach((it) => { const p = dd.products.find((x) => x.id === it.product_id); if (p) p.stock_qty = Number(p.stock_qty) + Number(it.qty); });
-        dd.orders = dd.orders.filter((x) => x.id !== id);
-        dd.order_items = dd.order_items.filter((i) => i.order_id !== id);
-        if (o) dd.movements = dd.movements.filter((m) => !(m.note || '').includes('#' + o.order_no));
-        localSave();
+        return;
       }
+      const dd = localLoad();
+      const its = dd.order_items.filter((i) => i.order_id === id);
+      if (o && o.status !== 'canceled' && o.status !== 'reserved') {
+        its.forEach((it) => { const p = dd.products.find((x) => x.id === it.product_id); if (p) p.stock_qty = Number(p.stock_qty) + Number(it.qty); });
+      }
+      dd.orders = dd.orders.filter((x) => x.id !== id);
+      dd.order_items = dd.order_items.filter((i) => i.order_id !== id);
+      if (o) dd.movements = dd.movements.filter((m) => (m.note || '') !== ('طلب #' + o.order_no));
+      localSave();
     }
   };
 
