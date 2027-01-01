@@ -71,10 +71,13 @@ function productLedger(pid) {
   (d.movements || []).filter((m) => m.product_id === pid).forEach((m) => {
     const note = m.note || '';
     if (/طلب #|فاتورة مشتريات|تحويل حجز|تعديل طلب|تعديل فاتورة/.test(note)) return;
+    const isPurchase = m.kind === 'in' && /^شراء/.test(note);
+    const supplier = isPurchase ? note.replace(/^شراء من\s*/, '').split('—')[0].trim() : '';
     out.push({
       date: String(m.created_at || '').slice(0, 10), ts: m.created_at,
-      type: 'adjust', qty: Number(m.qty) * (m.kind === 'out' ? -1 : 1), price: Number(m.unit_cost),
-      party: '', ref: note || 'حركة مخزون', sign: m.kind === 'out' ? -1 : 1
+      type: isPurchase ? 'purchase' : 'adjust',
+      qty: Number(m.qty) * (m.kind === 'out' ? -1 : 1), price: Number(m.unit_cost),
+      party: supplier, ref: note || 'حركة مخزون', sign: m.kind === 'out' ? -1 : 1
     });
   });
   return out.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
