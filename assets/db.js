@@ -328,18 +328,23 @@
 
     async createOrder(order, items) {
       const d = this.data;
-      const seq = CLOUD
-        ? (d.orders.reduce((m, o) => Math.max(m, o.order_no || 0), 1000) + 1)
-        : (d.meta.order_seq = (d.meta.order_seq || 1000) + 1);
       const id = uid();
       const rec = Object.assign({
-        id, order_no: seq, status: 'new', order_date: new Date().toISOString().slice(0, 10),
+        id, status: 'new', order_date: new Date().toISOString().slice(0, 10),
         paid: 0, created_at: new Date().toISOString()
       }, order);
+      // رقم الفاتورة بيتحدد من السيرفر (order_no_seq) — مش من المتصفح
+      delete rec.order_no;
+      let seq = CLOUD ? null : (d.meta.order_seq = (d.meta.order_seq || 1000) + 1);
 
       const reserved = rec.status === 'reserved';
       if (CLOUD) {
-        await rest('/orders', { method: 'POST', body: rec });
+        const saved = await rest('/orders', { method: 'POST', body: rec });
+        const row = Array.isArray(saved) ? saved[0] : saved;
+        seq = (row && row.order_no != null)
+          ? Number(row.order_no)
+          : (d.orders.reduce((m, o) => Math.max(m, o.order_no || 0), 1000) + 1);
+        rec.order_no = seq;
         const rows = items.map((it) => Object.assign({ id: uid(), order_id: id }, it));
         await rest('/order_items', { method: 'POST', body: rows });
         for (const it of (reserved ? [] : items)) {
@@ -413,11 +418,18 @@
 
     async savePurchase(purchase, items) {
       const d = this.data;
-      const seq = CLOUD ? ((d.purchases || []).reduce((m, x) => Math.max(m, x.purchase_no || 0), 0) + 1) : ((d.meta.purchase_seq = (d.meta.purchase_seq || 0) + 1));
       const id = uid();
-      const rec = Object.assign({ id, purchase_no: seq, purchase_date: new Date().toISOString().slice(0, 10), created_at: new Date().toISOString() }, purchase);
+      const rec = Object.assign({ id, purchase_date: new Date().toISOString().slice(0, 10), created_at: new Date().toISOString() }, purchase);
+      // رقم فاتورة المشتريات من السيرفر كمان (purchase_no_seq)
+      delete rec.purchase_no;
+      let seq = CLOUD ? null : ((d.meta.purchase_seq = (d.meta.purchase_seq || 0) + 1));
       if (CLOUD) {
-        await rest('/purchases', { method: 'POST', body: rec });
+        const saved = await rest('/purchases', { method: 'POST', body: rec });
+        const row = Array.isArray(saved) ? saved[0] : saved;
+        seq = (row && row.purchase_no != null)
+          ? Number(row.purchase_no)
+          : ((d.purchases || []).reduce((m, x) => Math.max(m, x.purchase_no || 0), 0) + 1);
+        rec.purchase_no = seq;
         const rows = items.map((it) => Object.assign({ id: uid(), purchase_id: id }, it));
         await rest('/purchase_items', { method: 'POST', body: rows });
         for (const it of items) {
