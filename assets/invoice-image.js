@@ -6,7 +6,7 @@
    =================================================================== */
 
 const INV_IMG = { logo: null, qr: null, ready: false, loading: null, scale: 2, width: 540 };
-const STMT_IMG = { width: 820 };
+const STMT_IMG = { width: 540 };
 
 /* مقاس الرسم حسب الجهاز: الموبايل 2× (أسرع بكتير وواضح جدًا)، والديسكتوب 3×.
    ولو الصورة طويلة أوي بنقلل أكتر عشان الآيفون ميفشلش يرسمها */
@@ -362,11 +362,14 @@ function imgFailSheet(kind, id, e) {
   const msg = String((e && e.message) || e || '').slice(0, 80);
   const isStmt = kind === 'statement';
   const isPur = kind === 'purchase';
+  const isRep = kind === 'report';
   const target = isPur ? '[data-print-doc]' : '.invoice-sheet';
+  const label = isStmt ? 'كشف الحساب' : (isRep ? 'التقرير' : 'الفاتورة');
+  const printAct = isStmt ? 'stmt-print' : (isRep ? 'report-print' : 'print');
   openSheet('مش قدر يجهّز الصورة', `
-    <p class="tiny muted" style="margin-bottom:12px">حصلت مشكلة وأنا بجهّز صورة ${isStmt ? 'كشف الحساب' : 'الفاتورة'}${msg ? ' (' + esc(msg) + ')' : ''}. جرّب الطباعة PDF أو مشاركة اللينك:</p>
-    <button class="btn btn-primary btn-block" data-act="${isStmt ? 'stmt-print' : 'print'}"${isStmt ? '' : ' data-target="' + target + '"'} style="margin-bottom:8px">${ICON.print} طباعة / حفظ PDF</button>
-    ${isStmt || isPur ? '' : `<button class="btn btn-block" data-act="invoice-share" data-id="${id}">مشاركة كلينك</button>`}
+    <p class="tiny muted" style="margin-bottom:12px">حصلت مشكلة وأنا بجهّز صورة ${label}${msg ? ' (' + esc(msg) + ')' : ''}. جرّب الطباعة PDF${isStmt || isPur || isRep ? '' : ' أو مشاركة اللينك'}:</p>
+    <button class="btn btn-primary btn-block" data-act="${printAct}"${(isStmt || isRep) ? '' : ' data-target="' + target + '"'} style="margin-bottom:8px">${ICON.print} طباعة / حفظ PDF</button>
+    ${isStmt || isPur || isRep ? '' : `<button class="btn btn-block" data-act="invoice-share" data-id="${id}">مشاركة كلينك</button>`}
   `);
 }
 
@@ -437,153 +440,154 @@ function stmtImageData() {
 
 function stmtDraw(ctx, d, withImages) {
   const W = STMT_IMG.width;
-  const PAD = 44;
+  const PAD = 26;
   const R = W - PAD;
   const L = PAD;
   const innerW = W - PAD * 2;
+  const mid = W / 2;
   let y = PAD;
   const isC = d.isCustomer;
   const chargeLbl = isC ? 'عليه' : 'له';
   const payLbl = isC ? 'دفع' : 'دفعنا';
+  const summary = d.mode === 'summary';
 
   ctx.fillStyle = INV_COLORS.white;
   ctx.fillRect(0, 0, W, 100000);
   ctx.textBaseline = 'alphabetic';
 
-  /* هيدر */
-  const logoSize = 76;
+  /* ---- الهيدر ---- */
+  const logoSize = 84;
   if (withImages && INV_IMG.logo) {
     ctx.save();
     ctx.beginPath();
-    ctx.arc(R - logoSize / 2, y + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
+    ctx.arc(mid, y + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
     ctx.clip();
-    ctx.drawImage(INV_IMG.logo, R - logoSize, y, logoSize, logoSize);
+    ctx.drawImage(INV_IMG.logo, mid - logoSize / 2, y, logoSize, logoSize);
     ctx.restore();
   }
-  invText(ctx, BIZ.name, R - logoSize - 16, y + 26, invFont(800, 24), INV_COLORS.brand);
-  invText(ctx, BIZ.tagline || '', R - logoSize - 16, y + 50, invFont(400, 12.5), INV_COLORS.ink2);
-
-  invText(ctx, 'كشف حساب ' + (isC ? 'عميل' : 'مورد'), L, y + 16, invFont(400, 12), INV_COLORS.ink2, 'left');
-  invText(ctx, d.partyName, L, y + 40, invFont(800, 18), INV_COLORS.ink, 'left');
-  if (d.partyPhone) invText(ctx, d.partyPhone, L, y + 60, invFont(400, 12), INV_COLORS.ink2, 'left');
-  invText(ctx, 'الفترة: ' + d.period, L, y + (d.partyPhone ? 78 : 60), invFont(400, 12), INV_COLORS.ink2, 'left');
-  y += Math.max(logoSize, d.partyPhone ? 78 : 60) + 14;
+  y += logoSize + 20;
+  invText(ctx, BIZ.name, mid, y, invFont(800, 22), INV_COLORS.brand, 'center');
+  y += 18;
+  invText(ctx, BIZ.tagline || '', mid, y, invFont(400, 12), INV_COLORS.ink2, 'center');
+  y += 18;
   ctx.fillStyle = INV_COLORS.brand;
   ctx.fillRect(L, y, innerW, 2);
-  y += 20;
+  y += 26;
 
-  /* صناديق المجاميع */
-  const boxes = [
+  invText(ctx, 'كشف حساب ' + (isC ? 'عميل' : 'مورد'), mid, y, invFont(400, 12), INV_COLORS.ink2, 'center');
+  y += 22;
+  invText(ctx, d.partyName, mid, y, invFont(800, 18), INV_COLORS.ink, 'center');
+  y += 20;
+  if (d.partyPhone) { invText(ctx, d.partyPhone, mid, y, invFont(400, 12), INV_COLORS.ink2, 'center'); y += 17; }
+  invText(ctx, 'الفترة: ' + d.period, mid, y, invFont(400, 12), INV_COLORS.ink2, 'center');
+  y += 17;
+  invText(ctx, 'تاريخ الطباعة: ' + d.printedAt, mid, y, invFont(400, 11), INV_COLORS.ink3, 'center');
+  y += 22;
+
+  /* ---- ملخص الأرقام ---- */
+  const rowsSum = [
     ['إجمالي ' + chargeLbl, money(d.sumCharge)],
     ['إجمالي ' + payLbl, money(d.sumPay)],
     [d.cur === 0 ? 'الرصيد المتبقي' : d.curLabel, money(Math.abs(d.cur))]
   ];
-  const gap = 12;
-  const bw = (innerW - gap * 2) / 3;
-  const bh = 62;
-  boxes.forEach((b, i) => {
-    const bx = R - bw - i * (bw + gap);
-    invRound(ctx, bx, y, bw, bh, 10);
-    ctx.fillStyle = INV_COLORS.soft;
-    ctx.fill();
-    invText(ctx, b[0], bx + bw - 12, y + 22, invFont(600, 11.5), INV_COLORS.ink2);
-    invText(ctx, b[1], bx + bw - 12, y + 46, invFont(800, 16), INV_COLORS.ink);
-  });
-  y += bh + 18;
-
-  /* الجدول */
-  const colDate = 104, colCharge = 106, colPay = 106, colBal = 122;
-  const colLabel = innerW - colDate - colCharge - colPay - colBal;
-  const xDate = R;
-  const xLabel = R - colDate;
-  const xCharge = R - colDate - colLabel;
-  const xPay = xCharge - colCharge;
-  const xBal = xPay - colPay;
-
-  const headH = 32;
+  const cardH = rowsSum.length * 24 + 20;
+  invRound(ctx, L, y, innerW, cardH, 10);
   ctx.fillStyle = INV_COLORS.soft;
-  invRound(ctx, L, y, innerW, headH, 8);
   ctx.fill();
-  const hy = y + headH / 2 + 4.5;
-  const summary = d.mode === 'summary';
-  invText(ctx, summary ? 'الشهر' : 'التاريخ', R - 10, hy, invFont(700, 11.5), INV_COLORS.ink2);
-  invText(ctx, summary ? 'حركات' : 'البيان', xLabel - 10, hy, invFont(700, 11.5), INV_COLORS.ink2);
-  invText(ctx, chargeLbl, xCharge - 10, hy, invFont(700, 11.5), INV_COLORS.ink2);
-  invText(ctx, payLbl, xPay - 10, hy, invFont(700, 11.5), INV_COLORS.ink2);
-  invText(ctx, 'الرصيد', xBal - 10, hy, invFont(700, 11.5), INV_COLORS.ink2);
-  y += headH;
+  let sy = y + 22;
+  rowsSum.forEach(([k, v], i) => {
+    const last = i === rowsSum.length - 1;
+    invText(ctx, k, R - 14, sy, invFont(last ? 700 : 400, 12.5), last ? INV_COLORS.ink : INV_COLORS.ink2);
+    invText(ctx, v, L + 14, sy, invFont(last ? 800 : 600, last ? 14 : 12.5), last ? INV_COLORS.brand : INV_COLORS.ink, 'left');
+    sy += 24;
+  });
+  y += cardH + 22;
 
-  const lineH = 16;
-  const rows = [];
-  if (d.hasFrom) rows.push({ date: d.fromLabel, label: 'رصيد افتتاحي', charge: '', pay: '', bal: money0(d.opening), head: true });
+  /* ---- عنوان القسم ---- */
+  invText(ctx, summary ? 'المجاميع الشهرية' : 'الحركات', R, y, invFont(800, 13), INV_COLORS.ink);
+  invText(ctx, nfmt(summary ? (d.months || []).length : (d.rows || []).length) + (summary ? ' شهر' : ' حركة'), L, y, invFont(400, 11.5), INV_COLORS.ink2, 'left');
+  y += 14;
+
+  const items = [];
+  if (d.hasFrom) items.push({ head: true, date: d.fromLabel, label: 'رصيد افتتاحي', bal: money0(d.opening) });
   if (summary) {
-    (d.months || []).forEach((m) => rows.push({ date: d.monthLabel(m.m), label: nfmt(m.n) + ' حركة', charge: m.charge ? money0(m.charge) : '', pay: m.pay ? money0(m.pay) : '', bal: money0(m.bal) }));
+    (d.months || []).forEach((m) => items.push({
+      date: d.monthLabel(m.m), label: nfmt(m.n) + ' حركة', charge: m.charge ? money0(m.charge) : '', pay: m.pay ? money0(m.pay) : '', bal: money0(m.bal)
+    }));
   } else {
     (d.rows || []).forEach((r) => {
       const key = String(r.date) + '|' + String(r.seq) + '|' + r.type;
       const open = !(S_STMT.collapsed || {})[key];
-      rows.push({
-        date: fmtDate(r.date),
-        label: (r.label || '') + (r.note ? ' — ' + r.note : ''),
-        charge: r.charge ? money0(r.charge) : '',
-        pay: r.pay ? money0(r.pay) : '',
-        bal: money0(r.bal),
-        items: (open && r.items && r.items.length) ? r.items : null
+      items.push({
+        date: fmtDate(r.date), label: (r.label || '') + (r.note ? ' — ' + r.note : ''),
+        way: r.way || '', charge: r.charge ? money0(r.charge) : '', pay: r.pay ? money0(r.pay) : '',
+        bal: money0(r.bal), items: (open && r.items && r.items.length) ? r.items : null
       });
     });
   }
-  if (!rows.length) rows.push({ date: '', label: 'مفيش حركات في الفترة دي', charge: '', pay: '', bal: '' });
+  if (!items.length) items.push({ label: 'مفيش حركات في الفترة دي' });
 
-  rows.forEach((r, idx) => {
-    const lines = invWrap(ctx, r.label, colLabel - 20, invFont(400, 12));
-    const shown = lines.slice(0, 2);
-    const rowH = Math.max(28, shown.length * lineH + 14);
-    if (idx % 2 === 1) { ctx.fillStyle = '#FDFAF6'; ctx.fillRect(L, y, innerW, rowH); }
-    let ty = y + 18;
-    shown.forEach((ln) => { invText(ctx, ln, xLabel - 10, ty, invFont(400, 12), r.head ? INV_COLORS.ink : INV_COLORS.ink); ty += lineH; });
-    const mid = y + rowH / 2 + 4;
-    invText(ctx, r.date, R - 10, mid, invFont(400, 11.5), INV_COLORS.ink2);
-    invText(ctx, r.charge, xCharge - 10, mid, invFont(400, 12), INV_COLORS.ink);
-    invText(ctx, r.pay, xPay - 10, mid, invFont(400, 12), '#1F6A4A');
-    invText(ctx, r.bal, xBal - 10, mid, invFont(700, 12), INV_COLORS.ink);
-    ctx.fillStyle = '#F2EAE1';
-    ctx.fillRect(L, y + rowH - 1, innerW, 1);
-    y += rowH;
+  /* ---- بلوك لكل حركة ---- */
+  items.forEach((r, idx) => {
+    if (idx > 0) { ctx.fillStyle = '#F2EAE1'; ctx.fillRect(L, y, innerW, 1); }
+    y += 14;
+    // التاريخ يمين + الرصيد شمال
+    invText(ctx, r.date || '', R, y, invFont(400, 11), INV_COLORS.ink3);
+    if (r.bal) {
+      invText(ctx, 'الرصيد', L + 52, y, invFont(400, 10.5), INV_COLORS.ink3, 'left');
+      invText(ctx, r.bal, L, y, invFont(700, 12), INV_COLORS.ink, 'left');
+    }
+    y += 18;
+    // البيان
+    const lines = invWrap(ctx, r.label || '', innerW - 10, invFont(700, 12.5));
+    lines.slice(0, 3).forEach((ln) => { invText(ctx, ln, R, y, invFont(700, 12.5), INV_COLORS.ink); y += 16; });
+    // المبالغ
+    const bits = [];
+    if (r.charge) bits.push(chargeLbl + ' ' + r.charge);
+    if (r.pay) bits.push(payLbl + ' ' + r.pay);
+    if (r.way) bits.push(r.way);
+    if (bits.length) {
+      invText(ctx, bits.join('  •  '), R, y, invFont(400, 11.5), INV_COLORS.ink2);
+      y += 17;
+    }
+    // البنود
     if (r.items) {
+      y += 2;
       r.items.forEach((it) => {
         ctx.fillStyle = '#FDFAF6';
-        ctx.fillRect(L, y, innerW, 19);
-        invText(ctx, '• ' + it.name, xLabel - 18, y + 13, invFont(400, 10.5), INV_COLORS.ink2);
-        invText(ctx, nfmt(it.qty) + ' × ' + nfmt(it.price), xCharge - 14, y + 13, invFont(400, 10.5), INV_COLORS.ink3);
-        invText(ctx, nfmt(it.total), xBal - 14, y + 13, invFont(600, 10.5), INV_COLORS.ink2);
-        y += 19;
+        ctx.fillRect(L, y - 11, innerW, 18);
+        invText(ctx, '• ' + it.name, R - 8, y, invFont(400, 11), INV_COLORS.ink2);
+        invText(ctx, nfmt(it.qty) + ' × ' + nfmt(it.price), mid - 10, y, invFont(400, 10), INV_COLORS.ink3, 'center');
+        invText(ctx, nfmt(it.total), L + 8, y, invFont(600, 11), INV_COLORS.ink2, 'left');
+        y += 18;
       });
-      y += 3;
+      y += 2;
     }
+    y += 4;
   });
 
-  /* الإجمالي */
-  y += 6;
+  /* ---- الإجمالي ---- */
+  y += 10;
   ctx.fillStyle = INV_COLORS.ink;
-  ctx.fillRect(L, y - 4, innerW, 1);
-  const ty2 = y + 18;
-  invText(ctx, 'الإجمالي', R - 10, ty2, invFont(800, 12.5), INV_COLORS.ink);
-  invText(ctx, nfmt((d.rows || []).length) + ' حركة', xLabel - 10, ty2, invFont(400, 11.5), INV_COLORS.ink2);
-  invText(ctx, money0(d.sumCharge), xCharge - 10, ty2, invFont(800, 12.5), INV_COLORS.ink);
-  invText(ctx, money0(d.sumPay), xPay - 10, ty2, invFont(800, 12.5), INV_COLORS.ink);
-  invText(ctx, money0(d.closing), xBal - 10, ty2, invFont(800, 12.5), INV_COLORS.brand);
-  y = ty2 + 22;
+  ctx.fillRect(L, y, innerW, 1);
+  y += 22;
+  invText(ctx, 'الإجمالي', R, y, invFont(800, 13), INV_COLORS.ink);
+  invText(ctx, nfmt((d.rows || []).length) + ' حركة', L, y, invFont(400, 11.5), INV_COLORS.ink2, 'left');
+  y += 20;
+  invText(ctx, chargeLbl + ' ' + money0(d.sumCharge) + '   •   ' + payLbl + ' ' + money0(d.sumPay), R, y, invFont(400, 11.5), INV_COLORS.ink2);
+  y += 18;
+  invText(ctx, 'الرصيد آخر الفترة', R, y, invFont(700, 12), INV_COLORS.ink);
+  invText(ctx, money0(Math.abs(d.closing)) + ' ' + BIZ.currency, L, y, invFont(800, 15), INV_COLORS.brand, 'left');
+  y += 26;
 
-  /* فوتر */
+  /* ---- فوتر ---- */
   ctx.fillStyle = INV_COLORS.line;
   ctx.fillRect(L, y, innerW, 1);
   y += 20;
-  const closingTail = d.closing > 0 ? (isC ? ' — عليه' : ' — له') : (d.closing < 0 ? (isC ? ' — له' : ' — له عندنا') : '');
-  invText(ctx, 'الرصيد آخر الفترة: ' + money0(Math.abs(d.closing)) + ' ' + BIZ.currency + closingTail, W / 2, y, invFont(700, 12.5), INV_COLORS.ink, 'center');
-  y += 20;
-  invText(ctx, BIZ.name + ' — ' + d.printedAt, W / 2, y, invFont(400, 11), INV_COLORS.ink3, 'center');
+  invText(ctx, BIZ.name + ' — ' + d.printedAt, mid, y, invFont(400, 11), INV_COLORS.ink3, 'center');
   y += PAD;
-  return y;
+
+  return Math.max(y, W * 1.32);
 }
 
 function buildStmtCanvas(d) {
@@ -591,7 +595,8 @@ function buildStmtCanvas(d) {
   const m = document.createElement('canvas');
   m.width = 10; m.height = 10;
   const h = stmtDraw(m.getContext('2d'), d, false);
-  const sc = invPickScale(W, h);
+  let sc = 2;
+  while (sc > 1 && W * h * sc * sc > 11e6) sc -= 0.25;
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(W * sc);
   canvas.height = Math.round(h * sc);
@@ -649,4 +654,207 @@ async function shareStatementImageNow() {
     <a class="btn btn-primary btn-block" style="margin-top:10px" href="${url}" download="${esc(name)}">حفظ الصورة تاني</a>
   `);
   toast('الصورة اتحفظت في جهازك ✓');
+}
+
+/* ===================================================================
+   صورة التقرير — نفس شكل الصورة الطولية (1080 عرض)
+   =================================================================== */
+const REP_IMG = { width: 540 };
+
+function reportImageData() {
+  if (location.hash.indexOf('#/reports') !== 0) return null;
+  const range = reportRangeObj();
+  const st = statsFor(range);
+  const day = (x) => x.purchase_date || String(x.created_at || '').slice(0, 10);
+  const live = DB.data.orders.filter((o) => isSale(o) && inRange(o.order_date, range));
+  const reserved = DB.data.orders.filter((o) => o.status === 'reserved' && inRange(o.order_date, range));
+  const purs = (DB.data.purchases || []).filter((p) => inRange(day(p), range));
+  const purTotal = purs.reduce((a, p) => a + Number(p.total || 0), 0);
+  const cashOrders = live.filter((o) => o.payment_type !== 'credit');
+  const creditOrders = live.filter((o) => o.payment_type === 'credit');
+  const cashSales = cashOrders.reduce((a, o) => a + Number(o.total), 0);
+  const creditSales = creditOrders.reduce((a, o) => a + Number(o.total), 0);
+  const byProd = {};
+  live.forEach((o) => items(o.id).forEach((i) => {
+    const k = i.product_id || i.name;
+    byProd[k] = byProd[k] || { name: i.name, qty: 0, sales: 0 };
+    byProd[k].qty += Number(i.qty);
+    byProd[k].sales += Number(i.qty) * Number(i.unit_price);
+  }));
+  return {
+    period: reportRangeLabel(),
+    printedAt: new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }),
+    sales: st.sales, count: st.count, itemsQty: st.items_count, cogs: st.cogs, profit: st.profit, expenses: st.expenses,
+    purTotal, purCount: purs.length, gap: st.sales - purTotal,
+    cashSales, cashCount: cashOrders.length, creditSales, creditCount: creditOrders.length,
+    creditDue: creditOrders.reduce((a, o) => a + (Number(o.total) - Number(o.paid || 0)), 0),
+    resCount: reserved.length, resTotal: reserved.reduce((a, o) => a + Number(o.total), 0),
+    top: Object.values(byProd).sort((a, b) => b.sales - a.sales).slice(0, 5)
+  };
+}
+
+function repDraw(ctx, d, withImages) {
+  const W = REP_IMG.width;
+  const PAD = 26;
+  const R = W - PAD;
+  const L = PAD;
+  const innerW = W - PAD * 2;
+  const mid = W / 2;
+  let y = PAD;
+
+  ctx.fillStyle = INV_COLORS.white;
+  ctx.fillRect(0, 0, W, 100000);
+  ctx.textBaseline = 'alphabetic';
+
+  const logoSize = 84;
+  if (withImages && INV_IMG.logo) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(mid, y + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(INV_IMG.logo, mid - logoSize / 2, y, logoSize, logoSize);
+    ctx.restore();
+  }
+  y += logoSize + 20;
+  invText(ctx, BIZ.name, mid, y, invFont(800, 22), INV_COLORS.brand, 'center');
+  y += 18;
+  invText(ctx, BIZ.tagline || '', mid, y, invFont(400, 12), INV_COLORS.ink2, 'center');
+  y += 18;
+  ctx.fillStyle = INV_COLORS.brand;
+  ctx.fillRect(L, y, innerW, 2);
+  y += 26;
+  invText(ctx, 'تقرير المبيعات والمشتريات', mid, y, invFont(800, 17), INV_COLORS.ink, 'center');
+  y += 22;
+  invText(ctx, 'الفترة: ' + d.period, mid, y, invFont(400, 12), INV_COLORS.ink2, 'center');
+  y += 17;
+  invText(ctx, 'تاريخ التقرير: ' + d.printedAt, mid, y, invFont(400, 11), INV_COLORS.ink3, 'center');
+  y += 24;
+
+  /* الأرقام الأساسية */
+  const rows = [
+    ['إجمالي المبيعات', money(d.sales) + '  (' + nfmt(d.count) + ' فاتورة)'],
+    ['إجمالي المشتريات', money(d.purTotal) + '  (' + nfmt(d.purCount) + ' فاتورة)'],
+    ['صافي الفرق (مبيعات − مشتريات)', money(d.gap)],
+    ['الربح التقديري', money(d.profit)],
+    ['المصروفات', money(d.expenses)],
+    ['عدد الفواتير', nfmt(d.count + d.purCount)]
+  ];
+  const cardH = rows.length * 26 + 20;
+  invRound(ctx, L, y, innerW, cardH, 10);
+  ctx.fillStyle = INV_COLORS.soft;
+  ctx.fill();
+  let sy = y + 24;
+  rows.forEach(([k, v], i) => {
+    const big = i === 0 || i === 2 || i === 3;
+    invText(ctx, k, R - 14, sy, invFont(big ? 700 : 400, 12.5), big ? INV_COLORS.ink : INV_COLORS.ink2);
+    invText(ctx, v, L + 14, sy, invFont(big ? 800 : 600, big ? 13.5 : 12.5), big ? INV_COLORS.ink : INV_COLORS.ink2, 'left');
+    sy += 26;
+  });
+  y += cardH + 22;
+
+  /* كاش / آجل */
+  invText(ctx, 'كاش وآجل', R, y, invFont(800, 13), INV_COLORS.ink);
+  y += 16;
+  const cc = [
+    ['مبيعات كاش', money(d.cashSales) + '  (' + nfmt(d.cashCount) + ')'],
+    ['مبيعات آجل', money(d.creditSales) + '  (' + nfmt(d.creditCount) + ')'],
+    ['مستحق على العملاء', money(d.creditDue)]
+  ];
+  cc.forEach(([k, v]) => {
+    invText(ctx, k, R, y, invFont(400, 12), INV_COLORS.ink2);
+    invText(ctx, v, L, y, invFont(600, 12), INV_COLORS.ink, 'left');
+    y += 20;
+  });
+  y += 6;
+
+  /* الحجوزات */
+  invText(ctx, 'الحجوزات', R, y, invFont(800, 13), INV_COLORS.ink);
+  y += 16;
+  invText(ctx, nfmt(d.resCount) + ' حجز', R, y, invFont(400, 12), INV_COLORS.ink2);
+  invText(ctx, money(d.resTotal), L, y, invFont(600, 12), INV_COLORS.ink, 'left');
+  y += 20;
+  invText(ctx, 'الحجوزات مش محسوبة في المبيعات', R, y, invFont(400, 10.5), INV_COLORS.ink3);
+  y += 24;
+
+  /* أعلى الأصناف */
+  if (d.top.length) {
+    invText(ctx, 'أعلى ٥ أصناف مبيعًا', R, y, invFont(800, 13), INV_COLORS.ink);
+    y += 18;
+    const maxS = d.top[0].sales || 1;
+    d.top.forEach((p, i) => {
+      invText(ctx, (i + 1) + '. ' + p.name, R, y, invFont(600, 12), INV_COLORS.ink);
+      invText(ctx, money0(p.sales), L, y, invFont(700, 12), INV_COLORS.ink, 'left');
+      y += 15;
+      const bw = innerW - 10;
+      ctx.fillStyle = '#F1E7DB';
+      invRound(ctx, L + 5, y, bw, 5, 2.5);
+      ctx.fill();
+      ctx.fillStyle = INV_COLORS.brand;
+      invRound(ctx, L + 5, y, Math.max(6, bw * (p.sales / maxS)), 5, 2.5);
+      ctx.fill();
+      y += 16;
+    });
+    y += 8;
+  }
+
+  ctx.fillStyle = INV_COLORS.line;
+  ctx.fillRect(L, y, innerW, 1);
+  y += 20;
+  invText(ctx, BIZ.name + ' — ' + d.printedAt, mid, y, invFont(400, 11), INV_COLORS.ink3, 'center');
+  y += PAD;
+  return Math.max(y, W * 1.32);
+}
+
+function buildReportCanvas(d) {
+  const W = REP_IMG.width;
+  const m = document.createElement('canvas');
+  m.width = 10; m.height = 10;
+  const h = repDraw(m.getContext('2d'), d, false);
+  let sc = 2;
+  while (sc > 1 && W * h * sc * sc > 11e6) sc -= 0.25;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(W * sc);
+  canvas.height = Math.round(h * sc);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(sc, sc);
+  repDraw(ctx, d, true);
+  return canvas;
+}
+
+async function shareReportImage() {
+  try {
+    const d = reportImageData();
+    if (!d) { toast('افتح شاشة التقارير الأول'); return; }
+    imgBusy(true);
+    try { await warmInvoiceImages(); } catch (e) {}
+    await nextFrame();
+    let canvas, blob;
+    try {
+      canvas = buildReportCanvas(d);
+      blob = await canvasToBlob(canvas);
+    } finally { imgBusy(false); }
+    if (!blob) { toast('مش قدر يجهّز الصورة'); return; }
+    const name = 'تقرير-' + new Date().toISOString().slice(0, 10) + '.png';
+    const file = new File([blob], name, { type: 'image/png' });
+    if (invCanShareFile(file)) {
+      try { await navigator.share({ files: [file], title: 'تقرير ' + d.period + ' — ' + BIZ.name }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { try { URL.revokeObjectURL(url); a.remove(); } catch (e) {} }, 10000);
+    openSheet('صورة التقرير', `
+      <img src="${url}" alt="التقرير" style="width:100%;border:1px solid var(--line);border-radius:12px;display:block">
+      <p class="tiny muted" style="margin-top:10px">الصورة اتحفظت في تنزيلات الجهاز (${Math.round(blob.size / 1024)} ك.ب).</p>
+      <a class="btn btn-primary btn-block" style="margin-top:10px" href="${url}" download="${esc(name)}">حفظ الصورة تاني</a>
+    `);
+    toast('الصورة اتحفظت في جهازك ✓');
+  } catch (e) {
+    imgBusy(false);
+    console.error(e);
+    imgFailSheet('report', null, e);
+  }
 }
