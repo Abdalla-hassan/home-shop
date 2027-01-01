@@ -221,6 +221,7 @@
     }
   });
 
+  window.addEventListener('coco:signedin', () => { paint(); });
   window.addEventListener('online', () => { paint(); setTimeout(syncQueue, 800); });
   window.addEventListener('offline', () => paint());
   setInterval(() => { paint(); if (navigator.onLine && !sessionExpired()) syncQueue(); }, 20000);
