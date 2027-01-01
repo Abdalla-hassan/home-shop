@@ -301,13 +301,6 @@ function viewHome() {
       </div>
     </div>
 
-    <div class="quick">
-      <button data-act="go" data-href="#/order/new">${ICON.plus}<span>طلب جديد</span></button>
-      <button data-act="product-new">${ICON.box}<span>صنف جديد</span></button>
-      <button data-act="go" data-href="#/accounts">${ICON.wallet}<span>الحسابات</span></button>
-      <button data-act="go" data-href="#/purchases">${ICON.box}<span>المشتريات</span></button>
-      <button data-act="go" data-href="#/expenses">${ICON.chart}<span>المصروفات</span></button>
-    </div>
 
     <div class="section-head"><h2>أصناف محتاجة طلب</h2><button class="link" data-act="go" data-href="#/products">كل الأصناف</button></div>
     ${low.length ? `<div class="list">${low.slice(0, 4).map((p) => `
@@ -320,7 +313,7 @@ function viewHome() {
 
     <div class="section-head"><h2>آخر الطلبات</h2><button class="link" data-act="go" data-href="#/orders">كل الطلبات</button></div>
     ${recent.length ? `<div class="list">${recent.map(orderRow).join('')}</div>`
-      : `<div class="card"><div class="empty"><div class="ic">${ICON.cart}</div><h3>لسه مفيش طلبات</h3><p>ابدأ بأول طلب من زرار «طلب جديد».</p></div></div>`}
+      : `<div class="card"><div class="empty"><div class="ic">${ICON.cart}</div><h3>لسه مفيش طلبات</h3><p>ابدأ بأول طلب من «طلب جديد» في القائمة.</p></div></div>`}
   `;
   return { title: 'الرئيسية', html };
 }
