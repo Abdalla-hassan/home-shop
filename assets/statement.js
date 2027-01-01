@@ -213,14 +213,14 @@ function viewStatement(kind, id) {
     <div class="table-wrap">
       <table class="dtable stmt-table">
         <thead>
-          <tr><th>التاريخ</th><th>البيان</th><th class="col-charge">عليه</th><th class="col-pay">${isCustomer ? 'دفع' : 'دفعنا'}</th><th class="col-bal">الرصيد</th></tr>
+          <tr><th>التاريخ</th><th class="lbl">البيان</th><th class="col-charge">عليه</th><th class="col-pay">${isCustomer ? 'دفع' : 'دفعنا'}</th><th class="col-bal">الرصيد</th></tr>
         </thead>
         <tbody>
-          ${S_STMT.from ? `<tr><td class="tiny">${fmtDate(S_STMT.from)}</td><td><b>رصيد افتتاحي</b></td><td></td><td></td><td class="num">${money0(opening)}</td></tr>` : ''}
+          ${S_STMT.from ? `<tr><td class="tiny">${fmtDate(S_STMT.from)}</td><td class="lbl"><b>رصيد افتتاحي</b></td><td></td><td></td><td class="num">${money0(opening)}</td></tr>` : ''}
           ${view.map((l) => `
             <tr style="${l.info ? 'opacity:.65' : ''}">
               <td class="tiny">${fmtDate(l.date)}</td>
-              <td>${esc(l.label || stmtTypeLabel(l.type))}<div class="tiny muted">${esc(l.way || '—')}${l.note ? ' • ' + esc(l.note) : ''}</div></td>
+              <td class="lbl">${esc(l.label || stmtTypeLabel(l.type))}<div class="tiny muted">${esc(l.way || '—')}${l.note ? ' • ' + esc(l.note) : ''}</div></td>
               <td class="num">${l.charge ? money0(l.charge) : ''}</td>
               <td class="num" style="color:var(--green)">${l.pay ? money0(l.pay) : ''}</td>
               <td class="num"><b>${money0(l.bal)}</b></td>
