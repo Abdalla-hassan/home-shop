@@ -230,6 +230,7 @@ document.addEventListener('click', async (e) => {
     case 'purchase-return': purchaseReturnSheet(id); break;
     case 'expense-new': expenseSheet(); break;
     case 'backup-json': downloadBackupJson(); break;
+    case 'pick-backup-file': { const f = document.querySelector('#restore-file'); if (f) f.click(); break; }
     case 'backup-do-restore': await doRestore(); break;
     case 'backup-csv': downloadBackupCsv(); break;
     case 'backup-server': await makeServerBackup(); break;
