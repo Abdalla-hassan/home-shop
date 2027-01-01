@@ -166,6 +166,7 @@ function viewStatement(kind, id) {
       <div class="doc-line">كشف حساب ${isCustomer ? 'عميل' : 'مورد'}</div>
       <div class="meta-line">${esc(party.name)}${party.phone ? ' • ' + esc(party.phone) : ''}</div>
       <div class="meta-line">الفترة: ${period} • تاريخ الطباعة: ${printedAt}</div>
+      <div class="meta-line"><b>${curLabel}: ${money0(Math.abs(cur))} ${esc(BIZ.currency)}</b></div>
     </div>
     <div class="card stmt-head">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
