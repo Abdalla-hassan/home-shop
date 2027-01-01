@@ -12,6 +12,9 @@ function customerStats(c) {
 function viewCustomers() {
   const list = DB.data.customers.slice().sort((a, b) => customerStats(b).total - customerStats(a).total);
   const html = `
+    <div class="btn-row">
+      <button class="btn btn-primary" data-act="pay-customer-new">${ICON.wallet} دفعة عميل</button>
+    </div>
     ${list.length ? `<div class="list">${list.map((c) => {
       const s = customerStats(c);
       return `<button class="row" data-act="stmt-customer" data-id="${c.id}">
