@@ -181,7 +181,7 @@ function exportReport() {
 
   xlSave('تقرير-' + xlsxStamp() + '.xlsx', [
     { name: 'ملخص', rows: sum, widths: [34, 18], colStyles: [0, 0] },
-    { name: 'أعلى الأصناف', rows: topRows, widths: [30, 11, 14, 14], colStyles: [0, EXP.qty, EXP.money, EXP.money] },
+    { name: 'مبيعات الأصناف', rows: topRows, widths: [30, 11, 14, 14], colStyles: [0, EXP.qty, EXP.money, EXP.money] },
     { name: 'فواتير البيع', rows: ordRows, widths: [13, 12, 24, 8, 13, 13, 13, 13], colStyles: [0, 0, 0, 0, EXP.money, EXP.money, EXP.money, 0] },
     { name: 'فواتير المشتريات', rows: purRows, widths: [13, 12, 24, 8, 13, 13, 13], colStyles: [0, 0, 0, 0, EXP.money, EXP.money, EXP.money] }
   ]);
