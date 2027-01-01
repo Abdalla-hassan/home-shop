@@ -679,3 +679,24 @@ body.printing-doc .p-doc .doc-only { display: block; }
 
 /* لوجو صفحة الدخول */
 .login-logo { width: 104px; height: 104px; border-radius: 50%; display: block; margin: 0 auto 10px; }
+
+/* ---- بنود الفاتورة جوه كشف الحساب التفصيلي ---- */
+.dtable tr.stmt-items-tr > td {
+  padding: 0 0 8px; border-bottom: 1px solid var(--line); white-space: normal;
+}
+.stmt-items {
+  width: 100%; border-collapse: collapse; font-size: 12px;
+  background: #FDFAF6; border: 1px solid #F3E9DE; border-radius: 10px; overflow: hidden;
+}
+.stmt-items thead th {
+  position: static; z-index: auto; box-shadow: none;
+  background: transparent; font-size: 10.5px; color: var(--ink-3);
+  padding: 6px 10px; text-align: end; border: 0;
+}
+.stmt-items thead th:first-child { text-align: start; }
+.stmt-items td {
+  padding: 5px 10px; text-align: end; border: 0;
+  border-top: 1px solid #F6EFE7; color: var(--ink-2); white-space: normal;
+}
+.stmt-items td:first-child { text-align: start; color: var(--ink); font-weight: 600; }
+.p-item { font-size: 9pt; color: #555; padding: 1px 0 1px 10px; }
