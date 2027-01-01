@@ -18,6 +18,12 @@ function invPickScale(w, h) {
 }
 
 /* مؤشر تحميل عشان الشاشة متبانش واقفة */
+function invCanShareFile(file) {
+  try {
+    return !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  } catch (e) { return false; }
+}
+
 function imgBusy(on) {
   let el = document.getElementById('img-busy');
   if (!on) { if (el) el.remove(); return; }
@@ -246,17 +252,6 @@ function invDraw(ctx, d, withImages) {
     ctx.fillStyle = '#F2EAE1';
     ctx.fillRect(L, y + rowH - 1, innerW, 1);
     y += rowH;
-    if (r.items) {
-      r.items.forEach((it) => {
-        ctx.fillStyle = '#FDFAF6';
-        ctx.fillRect(L, y, innerW, 19);
-        invText(ctx, '• ' + it.name, xLabel - 18, y + 13, invFont(400, 10.5), INV_COLORS.ink2);
-        invText(ctx, nfmt(it.qty) + ' × ' + nfmt(it.price), xCharge - 14, y + 13, invFont(400, 10.5), INV_COLORS.ink3);
-        invText(ctx, nfmt(it.total), xBal - 14, y + 13, invFont(600, 10.5), INV_COLORS.ink2);
-        y += 19;
-      });
-      y += 3;
-    }
   });
   if (!d.items.length) {
     invText(ctx, 'مفيش أصناف', R - 10, y + 24, invFont(400, 13), INV_COLORS.ink2);
@@ -350,6 +345,28 @@ function invoiceImageName(d) {
 }
 
 async function shareInvoiceImage(kind, id) {
+  try {
+    return await shareInvoiceImageNow(kind, id);
+  } catch (e) {
+    imgBusy(false);
+    console.error(e);
+    imgFailSheet('sale', id, e);
+  }
+}
+
+function imgFailSheet(kind, id, e) {
+  const msg = String((e && e.message) || e || '').slice(0, 80);
+  const isStmt = kind === 'statement';
+  const isPur = kind === 'purchase';
+  const target = isPur ? '[data-print-doc]' : '.invoice-sheet';
+  openSheet('مش قدر يجهّز الصورة', `
+    <p class="tiny muted" style="margin-bottom:12px">حصلت مشكلة وأنا بجهّز صورة ${isStmt ? 'كشف الحساب' : 'الفاتورة'}${msg ? ' (' + esc(msg) + ')' : ''}. جرّب الطباعة PDF أو مشاركة اللينك:</p>
+    <button class="btn btn-primary btn-block" data-act="${isStmt ? 'stmt-print' : 'print'}"${isStmt ? '' : ' data-target="' + target + '"'} style="margin-bottom:8px">${ICON.print} طباعة / حفظ PDF</button>
+    ${isStmt || isPur ? '' : `<button class="btn btn-block" data-act="invoice-share" data-id="${id}">مشاركة كلينك</button>`}
+  `);
+}
+
+async function shareInvoiceImageNow(kind, id) {
   const d = invoiceImageData(kind, id);
   if (!d) { toast('الفاتورة مش موجودة'); return; }
   imgBusy(true);
@@ -363,7 +380,7 @@ async function shareInvoiceImage(kind, id) {
   if (!blob) { toast('مش قدر يجهّز الصورة'); return; }
   const file = new File([blob], invoiceImageName(d), { type: 'image/png' });
 
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+  if (await invCanShareFile(file)) {
     try {
       await navigator.share({ files: [file], title: d.title + ' #' + d.no + ' — ' + BIZ.name });
       return;
@@ -581,6 +598,16 @@ function buildStmtCanvas(d) {
 }
 
 async function shareStatementImage() {
+  try {
+    return await shareStatementImageNow();
+  } catch (e) {
+    imgBusy(false);
+    console.error(e);
+    imgFailSheet('statement', null, e);
+  }
+}
+
+async function shareStatementImageNow() {
   const d = stmtImageData();
   if (!d) { toast('افتح كشف الحساب الأول'); return; }
   imgBusy(true);
@@ -596,7 +623,7 @@ async function shareStatementImage() {
   const name = 'كشف-حساب-' + safe + '-' + new Date().toISOString().slice(0, 10) + '.png';
   const file = new File([blob], name, { type: 'image/png' });
 
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+  if (await invCanShareFile(file)) {
     try {
       await navigator.share({ files: [file], title: 'كشف حساب ' + d.partyName + ' — ' + BIZ.name });
       return;
