@@ -111,7 +111,7 @@ function viewPurchaseNew() {
       </div>
     </div>
 
-    <div class="sticky-cta no-print" style="position:sticky;margin-top:14px">
+    <div class="sticky-cta no-print" style="margin-top:14px">
       <div class="sum"><div class="k">إجمالي الفاتورة</div><div class="v num" id="p-total">${money(t.total)}</div></div>
       <button class="btn" data-act="pur-cancel" style="min-width:74px">إلغاء</button>
       <button class="btn btn-primary" data-act="pur-save" ${S_PUR.cart.length ? '' : 'disabled'}>${editPur ? 'حفظ التعديل' : 'حفظ الفاتورة'}</button>
