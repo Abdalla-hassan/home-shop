@@ -143,8 +143,35 @@
     localStorage.setItem(SESSION, JSON.stringify(session));
   }
 
+  function sessionFresh() {
+    if (!session || !session.access_token) return false;
+    const exp = Number(session.expires_at || 0);
+    if (!exp) return true;
+    return exp * 1000 - Date.now() > 90 * 1000; // نجدد قبل الانتهاء بدقيقة ونص
+  }
+
+  async function ensureSession() {
+    if (!session || !session.access_token) return;
+    if (sessionFresh()) return;
+    if (!session.refresh_token) return;
+    try { await refreshSession(); } catch (e) { await hardSignOut(); }
+  }
+
+  async function hardSignOut() {
+    session = null;
+    DB.user = null;
+    try { localStorage.removeItem(SESSION); } catch (e) {}
+    try {
+      if (typeof window !== 'undefined' && window.__sessionExpired) window.__sessionExpired();
+    } catch (e) {}
+  }
+
   async function rest(path, opts) {
     opts = opts || {};
+    await ensureSession();
+    if (!session || !session.access_token) {
+      throw new Error('الجلسة انتهت — سجّل دخول تاني');
+    }
     const call = async () => {
       const token = (session && session.access_token) || cfg.supabaseAnonKey;
       return fetch(cfg.supabaseUrl + '/rest/v1' + path, {
@@ -160,7 +187,7 @@
     };
     let res = await call();
     if (res.status === 401 && session && session.refresh_token) {
-      await refreshSession();
+      try { await refreshSession(); } catch (e) { await hardSignOut(); throw new Error('الجلسة انتهت — سجّل دخول تاني'); }
       res = await call();
     }
     if (!res.ok) throw new Error((await res.text()) || ('HTTP ' + res.status));
