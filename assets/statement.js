@@ -240,6 +240,12 @@ function viewStatement(kind, id) {
     <p class="tiny muted no-print" style="margin-top:10px">من «طباعة / حفظ PDF» تقدر تحفظ الكشف PDF أو تطبعه على A5.</p>
   `;
 
+  S_STMT.last = {
+    isCustomer, partyName: party.name, partyPhone: party.phone || '', period, printedAt,
+    rows: view, opening, sumCharge, sumPay, closing, cur, curLabel,
+    hasFrom: !!S_STMT.from, fromLabel: S_STMT.from ? fmtDate(S_STMT.from) : ''
+  };
+
   return {
     title: 'كشف حساب', html, back: true,
     after() {
@@ -253,4 +259,61 @@ function viewStatement(kind, id) {
       bind('#st-type', 'type');
     }
   };
+}
+
+
+/* ---------- نسخة الطباعة ---------- */
+function buildStmtPrint(d) {
+  const isC = d.isCustomer;
+  const row = (r) => `<tr>
+      <td class="p-date">${fmtDate(r.date)}</td>
+      <td class="p-lbl">${esc(r.label || '')}${r.note ? ' — ' + esc(r.note) : ''}</td>
+      <td>${r.charge ? money0(r.charge) : ''}</td>
+      <td>${r.pay ? money0(r.pay) : ''}</td>
+      <td class="p-bal">${money0(r.bal)}</td>
+    </tr>`;
+  return `
+    <div class="p-sheet">
+      <div class="p-head">
+        <div class="p-brand">${esc(BIZ.name)}</div>
+        <div class="p-title">كشف حساب ${isC ? 'عميل' : 'مورد'}</div>
+        <div class="p-meta">${esc(d.partyName)}${d.partyPhone ? ' — ' + esc(d.partyPhone) : ''}</div>
+        <div class="p-meta">الفترة: ${esc(d.period)} &nbsp;•&nbsp; تاريخ الطباعة: ${esc(d.printedAt)}</div>
+      </div>
+      <div class="p-sum">
+        <div><span>${isC ? 'إجمالي عليه' : 'إجمالي المشتريات'}:</span> <b>${money0(d.sumCharge)}</b></div>
+        <div><span>إجمالي مدفوع:</span> <b>${money0(d.sumPay)}</b></div>
+        <div><span>${d.curLabel}:</span> <b>${money0(Math.abs(d.cur))}</b></div>
+      </div>
+      <table class="p-table">
+        <thead>
+          <tr><th>التاريخ</th><th>البيان</th><th>عليه</th><th>${isC ? 'دفع' : 'دفعنا'}</th><th>الرصيد</th></tr>
+        </thead>
+        <tbody>
+          ${d.hasFrom ? `<tr><td>${d.fromLabel}</td><td class="p-lbl"><b>رصيد افتتاحي</b></td><td></td><td></td><td class="p-bal">${money0(d.opening)}</td></tr>` : ''}
+          ${d.rows.map(row).join('')}
+        </tbody>
+        <tfoot>
+          <tr><th>الإجمالي</th><th></th><th>${money0(d.sumCharge)}</th><th>${money0(d.sumPay)}</th><th>${money0(d.closing)}</th></tr>
+        </tfoot>
+      </table>
+      <div class="p-foot">${esc(BIZ.name)} — ${esc(d.printedAt)}</div>
+    </div>`;
+}
+
+function printStatement() {
+  const d = S_STMT.last;
+  if (!d) { window.print(); return; }
+  const root = document.getElementById('print-root');
+  root.innerHTML = '<button class="btn btn-sm print-close no-print" data-act="stmt-print-close">إغلاق المعاينة</button>' + buildStmtPrint(d);
+  document.body.classList.add('printing-stmt');
+  const done = () => { document.body.classList.remove('printing-stmt'); root.innerHTML = ''; };
+  window.addEventListener('afterprint', done, { once: true });
+  setTimeout(() => window.print(), 80);
+}
+
+function closePrintPreview() {
+  document.body.classList.remove('printing-stmt');
+  const root = document.getElementById('print-root');
+  if (root) root.innerHTML = '';
 }
