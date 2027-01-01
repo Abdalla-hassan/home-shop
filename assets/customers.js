@@ -197,7 +197,8 @@ document.addEventListener('click', async (e) => {
     case 'stmt-supplier': go('#/statement/supplier/' + id); break;
     case 'stmt-customer-pay': customerStatement(id); break;
     case 'stmt-supplier-pay': supplierStatement(id); break;
-    case 'stmt-print': window.print(); break;
+    case 'stmt-print': printStatement(); break;
+    case 'stmt-print-close': closePrintPreview(); break;
     case 'stmt-reset': S_STMT.from = ''; S_STMT.to = ''; S_STMT.type = 'all'; route(); break;
     case 'stmt-quick': {
       const now = new Date();
