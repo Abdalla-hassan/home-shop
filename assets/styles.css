@@ -294,6 +294,23 @@ a { color: var(--brand); text-decoration: none; }
 .sticky-cta .sum .k { font-size: 11.5px; color: var(--ink-2); font-weight: 600; }
 .sticky-cta .sum .v { font-size: 19px; font-weight: 700; }
 
+/* ---- أداء الموبايل: شيل الـblur من العناصر الثابتة (أكبر سبب لتقطيع السكرول) ---- */
+@media (max-width: 959px) {
+  .appbar, .sticky-cta, .topnav, .tabbar, .drawer, .sheet {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .appbar { background: #FAF6F1; }
+  .sticky-cta { background: #FFFFFF; }
+  .topnav { background: #FAF6F1; }
+  .dtable thead th { box-shadow: inset 0 -1px 0 var(--line); }
+  /* جدول طويل على الموبايل: من غير سكرول جوه سكرول — الصفحة هي اللي بتسكرول */
+  .table-wrap.flow { max-height: none; overflow: visible; }
+  .table-wrap.flow .dtable thead th { top: calc(var(--appbar-h, 62px) + 57px); z-index: 4; }
+  .table-wrap.flow .dtable tfoot th { position: static; box-shadow: none; }
+  .stmt-items { font-size: 12.5px; }
+}
+
 /* مساحة آمنة تحت الشريط الثابت عشان مفيش حاجة تتغطى (الموبايل بس) */
 @media (max-width: 959px) {
   body.has-cta .view { padding-bottom: calc(var(--tab-h, 64px) + var(--cta-h, 68px) + env(safe-area-inset-bottom) + 18px); }
@@ -476,7 +493,7 @@ a { color: var(--brand); text-decoration: none; }
   box-shadow: inset 0 -1px 0 var(--line), 0 2px 6px rgba(80, 45, 20, .06);
 }
 .dtable tfoot th { position: sticky; bottom: 0; z-index: 2; box-shadow: inset 0 1px 0 var(--line); }
-.dtable tbody tr:active { background: var(--brand-soft, #f6ece6); }
+.dtable tbody tr[data-act]:active { background: var(--brand-soft, #f6ece6); }
 .dtable tfoot th { background: var(--surface-2, #f7f1ea); font-size: 12px; }
 .dtable .num { font-variant-numeric: tabular-nums; }
 
