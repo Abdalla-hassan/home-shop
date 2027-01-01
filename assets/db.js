@@ -305,7 +305,13 @@
     async deleteProduct(id) {
       if (CLOUD) {
         // الحذف من السيرفر بيتأكد إن الرصيد صفر ومفيش أي حركات على الصنف
-        await rest('/rpc/delete_product', { method: 'POST', body: { p_id: id } });
+        try {
+          await rest('/rpc/delete_product', { method: 'POST', body: { p_id: id } });
+        } catch (e) {
+          let msg = String((e && e.message) || e);
+          try { const j = JSON.parse(msg); if (j && j.message) msg = j.message; } catch (e2) {}
+          throw new Error(msg);
+        }
         await pullAll();
       } else {
         const d = localLoad();
