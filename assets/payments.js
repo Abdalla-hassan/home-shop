@@ -40,10 +40,12 @@ function viewAccounts() {
       ? `<div class="btn-row" style="margin-top:14px">
            <button class="btn btn-primary" data-act="pay-supplier-new">${ICON.wallet} دفعة مورد</button>
            <button class="btn" data-act="supplier-new">${ICON.plus} مورد جديد</button>
+           <button class="btn" data-act="export-suppliers">${ICON.download} تصدير Excel</button>
          </div>`
       : `<div class="btn-row" style="margin-top:14px">
            <button class="btn btn-primary" data-act="pay-customer-new">${ICON.wallet} دفعة عميل</button>
            <button class="btn" data-act="pay-supplier-new">${ICON.wallet} دفعة مورد</button>
+           <button class="btn" data-act="export-customers">${ICON.download} تصدير Excel</button>
          </div>
          <div class="btn-row" style="margin-top:10px">
            <div class="segmented" style="flex:1;padding-bottom:0">
@@ -54,10 +56,6 @@ function viewAccounts() {
 
     <div class="btn-row" style="margin-top:10px">
       <button class="btn btn-block" data-act="payments-open">${ICON.wallet} كل الدفعات (تعديل / إلغاء)</button>
-    </div>
-
-    <div class="btn-row" style="margin-top:10px">
-      <button class="btn btn-sm" data-act="${tab === 'customers' ? 'export-customers' : 'export-suppliers'}">${ICON.download} تصدير Excel</button>
     </div>
 
     ${tab === 'customers'
