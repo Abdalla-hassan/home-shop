@@ -213,7 +213,7 @@ function viewStatement(kind, id) {
     <div class="table-wrap">
       <table class="dtable stmt-table">
         <thead>
-          <tr><th>التاريخ</th><th>البيان</th><th>عليه</th><th>${isCustomer ? 'دفع' : 'دفعنا'}</th><th>الرصيد</th></tr>
+          <tr><th>التاريخ</th><th>البيان</th><th class="col-charge">عليه</th><th class="col-pay">${isCustomer ? 'دفع' : 'دفعنا'}</th><th class="col-bal">الرصيد</th></tr>
         </thead>
         <tbody>
           ${S_STMT.from ? `<tr><td class="tiny">${fmtDate(S_STMT.from)}</td><td><b>رصيد افتتاحي</b></td><td></td><td></td><td class="num">${money0(opening)}</td></tr>` : ''}
