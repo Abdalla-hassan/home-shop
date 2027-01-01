@@ -158,6 +158,7 @@ function routeInner() {
   else if (parts[0] === 'purchases') out = viewPurchases();
   else if (parts[0] === 'backup') out = viewBackup();
   else if (parts[0] === 'suppliers') { S_ACC.tab = 'suppliers'; out = viewAccounts(); out.title = 'الموردين'; }
+  else if (parts[0] === 'statement') out = viewStatement(parts[1], parts[2]);
   else if (parts[0] === 'password') out = viewPassword();
   else if (parts[0] === 'purchase' && parts[1] === 'new') out = viewPurchaseNew();
   else if (parts[0] === 'purchase') out = viewPurchase(parts[1]);
