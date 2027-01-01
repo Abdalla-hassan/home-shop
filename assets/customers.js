@@ -185,6 +185,20 @@ document.addEventListener('click', async (e) => {
     case 'product-open': go('#/product/' + id); break;
     case 'led-reset': S_PROD.from = ''; S_PROD.to = ''; S_PROD.type = 'all'; S_PROD.supplier = 'all'; S_PROD.customer = 'all'; route(); break;
     case 'sheet-close': closeSheet(); break;
+    case 'product-toggle': {
+      const pr = (DB.data.products || []).find((x) => x.id === id);
+      if (!pr) { toast('الصنف مش موجود'); break; }
+      const wasOff = pr.is_active === false;
+      try {
+        await DB.saveProduct({ id: pr.id, is_active: wasOff });
+        closeSheet();
+        route();
+        toast(wasOff ? 'الصنف رجع شغال ✓' : 'اتوقف الصنف — مش هيظهر في البيع ولا الشراء ✓');
+      } catch (err) {
+        toast('مش قدر: ' + String((err && err.message) || err).slice(0, 60));
+      }
+      break;
+    }
     case 'product-del': {
       const prod = (DB.data.products || []).find((x) => x.id === id);
       if (!prod) { toast('الصنف مش موجود'); break; }
@@ -193,13 +207,14 @@ document.addEventListener('click', async (e) => {
         openSheet('مش ممكن يتمسح', `
           <div class="card" style="padding:12px;background:var(--surface-2);border:0;margin-bottom:10px">
             <div style="font-weight:700;margin-bottom:6px">${esc(prod.name)}</div>
-            <div class="tiny muted">على الصنف حركات، فحذفه هيلخبط الأرصدة والتقارير.</div>
+            <div class="tiny muted">عليه حركات، فمسحه هيضيّع تاريخه وأرصدته.</div>
           </div>
-          <ul style="margin:0 0 10px 0;padding-inline-start:18px">
-            ${chk.reasons.map((r) => `<li class="tiny">${esc(r)}</li>`).join('')}
+          <p class="tiny" style="margin-bottom:8px">المسح معمول للصنف اللي اتسجل بالغلط ولسه من غير أي حركة. لو الصنف ده مش عايزه يظهر في البيع والشراء، أوقفه بدل ما تمسحه — تاريخه هيفضل زي ما هو.</p>
+          <ul style="margin:0 0 12px 0;padding-inline-start:18px">
+            ${chk.reasons.map((r) => `<li class="tiny muted">${esc(r)}</li>`).join('')}
           </ul>
-          <p class="tiny muted">الحذف مسموح بس لصنف رصيده صفر ومفيش عليه أي حركة (صنف اتضاف بالغلط مثلاً).</p>
-          <button class="btn btn-block" data-act="sheet-close">تمام</button>
+          <button class="btn btn-primary btn-block" data-act="product-toggle" data-id="${prod.id}">إيقاف الصنف</button>
+          <button class="btn btn-block" data-act="sheet-close" style="margin-top:8px">تمام</button>
         `);
         break;
       }
