@@ -25,6 +25,7 @@ function suppliersDue() {
 
 function viewAccounts() {
   const tab = S_ACC.tab;
+  const isSupplierScreen = location.hash.indexOf('#/suppliers') === 0;
   const cs = customersDue(), ss = suppliersDue();
   const dueC = cs.reduce((a, x) => a + Math.max(0, x.due), 0);
   const dueS = ss.reduce((a, x) => a + Math.max(0, x.due), 0);
@@ -35,19 +36,21 @@ function viewAccounts() {
       <div class="stat"><div class="k">مستحق للموردين</div><div class="v num" style="color:${dueS > 0 ? 'var(--red)' : 'inherit'}">${money0(dueS)}</div><div class="foot">${ss.filter((x) => x.due > 0).length} مورد</div></div>
     </div>
 
-    <div style="display:flex;gap:8px;margin-top:14px">
-      <button class="btn btn-sm btn-primary" style="flex:1" data-act="pay-customer-new">${ICON.wallet} دفعة عميل</button>
-      <button class="btn btn-sm" style="flex:1" data-act="pay-supplier-new">${ICON.wallet} دفعة مورد</button>
-    </div>
-
-    <div style="display:flex;gap:8px;align-items:center;margin-top:14px">
-      ${location.hash.startsWith('#/suppliers') ? '' : `<div class="segmented" style="flex:1;padding-bottom:0">
-        <button class="chip ${tab === 'customers' ? 'active' : ''}" data-act="acc-tab" data-id="customers">عملاء</button>
-        <button class="chip ${tab === 'suppliers' ? 'active' : ''}" data-act="acc-tab" data-id="suppliers">موردين</button>
-      </div>`}
-      <button class="btn btn-sm" data-act="go" data-href="#/expenses">المصروفات</button>
-      <button class="btn btn-sm" data-act="go" data-href="#/backup">نسخة احتياطية</button>
-    </div>
+    ${isSupplierScreen
+      ? `<div class="btn-row" style="margin-top:14px">
+           <button class="btn btn-primary" data-act="pay-supplier-new">${ICON.wallet} دفعة مورد</button>
+           <button class="btn" data-act="supplier-new">${ICON.plus} مورد جديد</button>
+         </div>`
+      : `<div class="btn-row" style="margin-top:14px">
+           <button class="btn btn-primary" data-act="pay-customer-new">${ICON.wallet} دفعة عميل</button>
+           <button class="btn" data-act="pay-supplier-new">${ICON.wallet} دفعة مورد</button>
+         </div>
+         <div class="btn-row" style="margin-top:10px">
+           <div class="segmented" style="flex:1;padding-bottom:0">
+             <button class="chip ${tab === 'customers' ? 'active' : ''}" data-act="acc-tab" data-id="customers">عملاء</button>
+             <button class="chip ${tab === 'suppliers' ? 'active' : ''}" data-act="acc-tab" data-id="suppliers">موردين</button>
+           </div>
+         </div>`}
 
     ${tab === 'customers'
       ? (cs.length ? `<div class="list">${cs.map(({ c, total, paid, due, count }) => `
@@ -63,8 +66,7 @@ function viewAccounts() {
             </div>
           </button>`).join('')}</div>`
         : `<div class="card"><div class="empty"><div class="ic">${ICON.users}</div><h3>مفيش عملاء</h3></div></div>`)
-      : `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn btn-sm btn-primary" data-act="supplier-new">${ICON.plus} مورد جديد</button></div>
-        ${ss.length ? `<div class="list">${ss.map(({ s, total, paid, due }) => `
+      : `${ss.length ? `<div class="list">${ss.map(({ s, total, paid, due }) => `
           <button class="row" data-act="stmt-supplier" data-id="${s.id}">
             <div class="thumb">${esc(s.name.slice(0, 1))}</div>
             <div class="main">
