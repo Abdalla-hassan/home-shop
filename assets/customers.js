@@ -337,8 +337,18 @@ document.addEventListener('click', async (e) => {
       if (o) { await DB.setPaid(id, Number(o.total)); route(); toast('اتسجل التحصيل ✓'); }
       break;
     }
-    case 'order-del':
-      if (confirm('تحذف الطلب؟')) { await DB.deleteOrder(id); go('#/orders'); toast('اتحذف'); }
+    case 'order-del': {
+      if (!confirm('تحذف الطلب؟ البنود هتتشال والمخزون هيرجع.')) break;
+      try {
+        await DB.deleteOrder(id);
+        go('#/orders');
+        route();
+        toast('اتحذف الطلب ورجع المخزون ✓');
+      } catch (err) {
+        toast('مش قدر يحذف: ' + String((err && err.message) || err).slice(0, 60));
+      }
+      break;
+    }
       break;
     case 'signout':
       if (DB.mode === 'cloud') { await DB.signOut(); location.reload(); }
