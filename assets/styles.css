@@ -571,6 +571,8 @@ body.printing-stmt { background: #fff; }
 .net-bar.offline { background: #fdf1e3; color: #8a5a1f; }
 .net-bar.pending { background: #fff4e0; color: #8a5a1f; }
 .net-bar.review { background: #fdeaea; color: #a02b2b; }
+.net-bar.expired { background: #7a1f1f; color: #fff; }
+.net-bar.expired .net-btn { background: #fff; color: #7a1f1f; }
 .net-btn { border: 0; background: currentColor; color: #fff; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
 .net-bar.ok .net-btn, .net-bar.offline .net-btn, .net-bar.pending .net-btn, .net-bar.review .net-btn { color: #fff; }
 .net-bar.pending .net-btn { background: #8a5a1f; }
