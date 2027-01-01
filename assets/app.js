@@ -198,6 +198,7 @@ function currentNavKey() {
   if (p.startsWith('/backup')) return 'backup';
   if (p.startsWith('/password')) return 'password';
   if (p.startsWith('/statement')) return 'accounts';
+  if (p.startsWith('/payments')) return 'accounts';
   if (p.startsWith('/reports')) return 'home';
   return 'home';
 }
@@ -232,6 +233,7 @@ function routeInner() {
   else if (parts[0] === 'backup') out = viewBackup();
   else if (parts[0] === 'suppliers') { S_ACC.tab = 'suppliers'; out = viewAccounts(); out.title = 'الموردين'; }
   else if (parts[0] === 'statement') out = viewStatement(parts[1], parts[2]);
+  else if (parts[0] === 'payments') out = viewPayments();
   else if (parts[0] === 'password') out = viewPassword();
   else if (parts[0] === 'purchase' && parts[1] === 'new') out = viewPurchaseNew();
   else if (parts[0] === 'purchase') out = viewPurchase(parts[1]);
